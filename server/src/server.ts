@@ -1,31 +1,14 @@
-import express from "express";
-import { WebSocketServer, WebSocket } from "ws";
+import app from "./app";
+import env from "./@types/env";
+import { startSocketServer } from "./websocket/socketServer";
 import { createServer } from "http";
 
-const port: number = 3000;
+const port = env.PORT;
 
-const app = express();
 const server = createServer(app);
 
-//Rotas HTTP
-app.get("/", (req, res) => {
-    res.send("Oi");
-});
-
-const wss = new WebSocketServer({ server });
-//Rotas WebSocket 
-wss.on("connection", (ws: WebSocket) => {
-    console.log("Novo cliente conectado.");
-
-    ws.on("message", (data) => {
-        try{
-            ws.send(data.toString());
-        }catch(err){
-            console.error("Mensagem inválida.");
-        }
-    });
-});
+startSocketServer(server);
 
 server.listen(port, () => {
-    console.log(`Servidor rodando na porta: ${port}.`);
+  console.log(`Servidor rodando na porta: ${port}.`);
 });
