@@ -23,21 +23,21 @@ class Message extends Model<MessageAttributes, MessageCreationAttributes> implem
     @ForeignKey(() => Room)
     @AllowNull(false)
     @Column(DataType.UUID)
-    roomId!: string;
+    declare roomId: string;
 
     @AllowNull(false)
     @NotEmpty
     @Column(DataType.STRING(30))
-    username!: string;
+    declare username: string;
 
     @AllowNull(false)
     @NotEmpty
     @Column(DataType.TEXT)
-    content!: string;
+    declare content: string;
 
     @AllowNull(false)
     @Column(DataType.ENUM("text", "image", "gif"))
-    type!:MessageType;
+    declare type:MessageType;
 
     @Column(DataType.DATE)
     declare createdAt: Date;

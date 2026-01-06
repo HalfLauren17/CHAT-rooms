@@ -28,21 +28,21 @@ class Room
   @Unique
   @NotEmpty
   @Column(DataType.STRING(50))
-  name!: string;
+  declare name: string;
 
   @AllowNull(false)
   @Default(true)
   @Column(DataType.BOOLEAN)
-  isActive!: boolean;
+  declare isActive: boolean;
 
   @AllowNull(true)
   @Column(DataType.STRING)
-  password?: string | null;
+  declare password?: string | null;
 
   @AllowNull(false)
   @Min(2)
   @Column(DataType.INTEGER)
-  capacity!: number;
+  declare capacity: number;
 
   @Column(DataType.DATE)
   declare createdAt: Date;

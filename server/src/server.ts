@@ -16,7 +16,7 @@ async function main() {
     await sequelize.authenticate();
     console.log("Postgres conectado!");
 
-    await sequelize.sync({ force: true });
+    await sequelize.sync();
     console.log("Tabelas sincronizadas.");
 
     server.listen(port, () => {
