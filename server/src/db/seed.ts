@@ -1,0 +1,90 @@
+import sequelize from "./conn";
+import Room from "../models/Room";
+import Message from "../models/Message";
+import hashPassword from "../config/hash-password";
+
+async function dbSeed() {
+  try {
+    await sequelize.authenticate();
+
+    await sequelize.sync({ force: true });
+
+    //Salas
+    const salaGeral = await Room.create({
+      name: "Lounge Geral",
+      capacity: 50,
+      isActive: true,
+    });
+
+    const salaFutebol = await Room.create({
+      name: "Futebol & Resenha",
+      capacity: 20,
+      isActive: true,
+    });
+
+    // Sala Privada
+    const salaVip = await Room.create({
+      name: "Área VIP",
+      capacity: 5,
+      isActive: true,
+      password: await hashPassword("123"),
+    });
+
+    //Mensagens
+    const usuarios = ["João", "Maria", "Carlos", "Ana", "Dembele"];
+
+    //Sala 1
+    for (let i = 0; i < 30; i++) {
+      const userAleatorio =
+        usuarios[Math.floor(Math.random() * usuarios.length)];
+
+      await Message.create({
+        roomId: salaGeral.id,
+        username: userAleatorio!,
+        content: `Essa é a mensagem número ${
+          i + 1
+        } enviada por ${userAleatorio}.`,
+        type: "text",
+      });
+    }
+
+    await Message.create({
+      roomId: salaGeral.id,
+      username: "Ana",
+      content: "https://placehold.co/600x400/png",
+      type: "image",
+    });
+
+    //Sala 2
+    await Message.create({
+      roomId: salaFutebol.id,
+      username: "Flamidia",
+      content: "Arrasca!!!",
+      type: "text",
+    });
+
+    await Message.create({
+      roomId: salaFutebol.id,
+      username: "Vascaino",
+      content: "Eu vou chorar",
+      type: "text",
+    });
+
+    //Sala 3
+    await Message.create({
+      roomId: salaVip.id,
+      username: "Nabucodonosor II",
+      content: "ܐܣܛܪܢܓܠܐ",
+      type: "text",
+    });
+
+    console.log("Mensagens inseridas com sucesso.");
+  } catch (error) {
+    console.error("Erro ao rodar seed:", error);
+  } finally {
+    await sequelize.close();
+    process.exit(0);
+  }
+}
+
+dbSeed();
