@@ -1,7 +1,6 @@
 import sequelize from "./conn";
 import Room from "../models/Room";
 import Message from "../models/Message";
-import hashPassword from "../config/hash-password";
 
 async function dbSeed() {
   try {
@@ -27,7 +26,7 @@ async function dbSeed() {
       name: "Área VIP",
       capacity: 5,
       isActive: true,
-      password: await hashPassword("123"),
+      password: "123",
     });
 
     //Mensagens

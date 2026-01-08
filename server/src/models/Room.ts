@@ -11,8 +11,10 @@ import {
   Min,
   Unique,
   NotEmpty,
+  BeforeCreate,
 } from "sequelize-typescript";
 import { RoomAttributes, RoomCreationAttributes } from "../@types/types";
+import bcrypt from "bcrypt";
 
 @Table({ tableName: "rooms", underscored: true, timestamps: true })
 class Room
@@ -52,6 +54,14 @@ class Room
 
   @HasMany(() => Message)
   messages!: Message[];
+
+  @BeforeCreate
+  static async hashPassword(instance: Room) {
+    if (instance.password) {
+      const salt = await bcrypt.genSalt(12);
+      instance.password = await bcrypt.hash(instance.password, salt);
+    }
+  }
 }
 
 export default Room;

@@ -1,5 +1,5 @@
 import app from "./app";
-import env from "./@types/env";
+import env from "./schemas/envSchema";
 import sequelize from "./db/conn";
 import { startSocketServer } from "./websocket/socketServer";
 import { createServer } from "http";

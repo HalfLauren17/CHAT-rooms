@@ -1,4 +1,4 @@
-import env from "../@types/env";
+import env from "../schemas/envSchema";
 import Room from "../models/Room";
 import Message from "../models/Message";
 import { Sequelize } from "sequelize-typescript";
