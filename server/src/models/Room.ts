@@ -9,7 +9,6 @@ import {
 	Default,
 	AllowNull,
 	Min,
-	Unique,
 	NotEmpty,
 	BeforeCreate,
 } from "sequelize-typescript";

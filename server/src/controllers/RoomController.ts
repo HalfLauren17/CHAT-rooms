@@ -1,6 +1,7 @@
 import Room from "../models/Room";
 import { Request, Response } from "express";
 import { roomCreationSchema } from "../schemas/roomSchema";
+import { z } from "zod";
 
 class RoomController {
 	static async getActiveRooms(req: Request, res: Response) {
@@ -15,7 +16,37 @@ class RoomController {
 
 			return res.status(200).json({ rooms });
 		} catch (error) {
-			return res.status(500).json({ message: error });
+			console.log(error);
+			return res.status(500).json({ message: "Erro interno" });
+		}
+	}
+
+	static async getRoomById(req: Request, res: Response) {
+		const id = req.params.id;
+    
+    //Validations
+    const result = z.uuidv4().safeParse(id);
+
+    if(!result.success){
+      return res.status(400).json({message: "Id inválido"});
+    }
+
+		try {
+			const room = await Room.findOne({
+				where: { id, isActive: true },
+				attributes: {
+					exclude: ["password", "isActive"],
+				},
+			});
+
+      if(!room){
+        return res.status(404).json({message: "Nenhuma sala foi encontrada para o id fornecido."});
+      }
+
+			return res.status(200).json({ room });
+		} catch (error) {
+			console.log(error);
+			return res.status(500).json({ message: "Erro interno." });
 		}
 	}
 
