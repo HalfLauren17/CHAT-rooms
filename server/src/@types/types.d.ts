@@ -1,5 +1,7 @@
 import { WebSocket } from "ws";
 import { Optional } from "sequelize";
+import { JwtPayload } from "jsonwebtoken";
+
 //Interface websocket
 export interface CustomWebSocket extends WebSocket {
   currentRoom?: string;
@@ -37,3 +39,18 @@ export interface MessageAttributes {
 
 export interface MessageCreationAttributes
   extends Optional<MessageAttributes, "id" | "createdAt"> {}
+
+//Token interface
+export interface UserInfo {
+  roomId: string;
+  permission: string;
+};
+
+//Configuração das propriedades request
+declare global {
+  namespace Express {
+    interface Request{
+      userConfig?: string | JwtPayload;
+    }
+  }
+}

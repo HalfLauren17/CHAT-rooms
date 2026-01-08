@@ -1,7 +1,10 @@
 import Room from "../models/Room";
+import createUserToken from "../config/create-user-token";
 import { Request, Response } from "express";
 import { roomCreationSchema } from "../schemas/roomSchema";
 import { z } from "zod";
+
+import bcrypt from "bcrypt";
 
 class RoomController {
 	static async getActiveRooms(req: Request, res: Response) {
@@ -23,13 +26,13 @@ class RoomController {
 
 	static async getRoomById(req: Request, res: Response) {
 		const id = req.params.id;
-    
-    //Validations
-    const result = z.uuidv4().safeParse(id);
 
-    if(!result.success){
-      return res.status(400).json({message: "Id inválido"});
-    }
+		//Validations
+		const result = z.uuidv4().safeParse(id);
+
+		if (!result.success) {
+			return res.status(400).json({ message: "Id inválido" });
+		}
 
 		try {
 			const room = await Room.findOne({
@@ -39,9 +42,11 @@ class RoomController {
 				},
 			});
 
-      if(!room){
-        return res.status(404).json({message: "Nenhuma sala foi encontrada para o id fornecido."});
-      }
+			if (!room) {
+				return res
+					.status(404)
+					.json({ message: "Nenhuma sala foi encontrada para o id fornecido." });
+			}
 
 			return res.status(200).json({ room });
 		} catch (error) {
@@ -82,6 +87,64 @@ class RoomController {
 				return res.status(409).json({ message: "Já existe uma sala com este nome." });
 			}
 
+			return res.status(500).json({ message: "Erro interno." });
+		}
+	}
+
+	static async joinRoom(req: Request, res: Response) {
+		const id = req.params.id;
+
+		//Validations
+		const result = z.uuidv4().safeParse(id);
+
+		if (!result.success) {
+			return res.status(400).json({ message: "Id inválido" });
+		}
+
+		//Verificar senha
+		const password = req.body.password;
+
+		const result2 = roomCreationSchema.shape.password.safeParse(password);
+
+		if (!result2.success) {
+			const errorMsg = result2.error.issues[0]!.message;
+			console.log(result2);
+			return res.status(400).json({ message: errorMsg });
+		}
+
+		try {
+			const room = await Room.findOne({
+				where: { id, isActive: true },
+				attributes: ["id", "password"],
+			});
+
+			if (!room) {
+				return res
+					.status(404)
+					.json({ message: "Nenhuma sala foi encontrada para o id fornecido." });
+			}
+
+			if (room.password) {
+				if (!password) {
+					return res.status(422).json({ message: "A senha é obrigatória" });
+				}
+
+				const matchPass = await bcrypt.compare(password, room.password);
+				if (!matchPass) {
+					return res.status(401).json({ message: "Senha incorreta." });
+				}
+			}
+
+			return await createUserToken(
+				{
+					roomId: room.id,
+					permission: password ? "privateAccess" : "publicAccess",
+				},
+				req,
+				res
+			);
+		} catch (error) {
+			console.log(error);
 			return res.status(500).json({ message: "Erro interno." });
 		}
 	}
