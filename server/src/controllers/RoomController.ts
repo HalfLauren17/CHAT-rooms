@@ -9,7 +9,7 @@ class RoomController {
 				where: { isActive: true },
 				order: [["createdAt", "desc"]],
 				attributes: {
-					exclude: ["password"],
+					exclude: ["password", "isActive"],
 				},
 			});
 
@@ -21,17 +21,17 @@ class RoomController {
 
 	static async createRoom(req: Request, res: Response) {
 		//Validations
-    const result = roomCreationSchema.safeParse(req.body);
+		const result = roomCreationSchema.safeParse(req.body);
 
 		if (!result.success) {
 			const errorMsg = result.error.issues[0]!.message;
 			return res.status(422).json({ message: errorMsg });
 		}
 
-    //Criação de sala
+		//Criação de sala
 		const { name, capacity, password } = result.data;
-		
-    try {
+
+		try {
 			const nRoom = await Room.create({
 				name,
 				capacity,

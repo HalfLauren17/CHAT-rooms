@@ -29,6 +29,14 @@ async function dbSeed() {
       password: "123",
     });
 
+    // Sala Inativa
+    const salaInativa = await Room.create({
+      name: "Desativada",
+      capacity: 2,
+      isActive: false,
+      password: "1234",
+    });
+
     //Mensagens
     const usuarios = ["João", "Maria", "Carlos", "Ana", "Dembele"];
 
