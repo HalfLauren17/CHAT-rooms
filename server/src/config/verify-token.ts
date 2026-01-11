@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import getToken from "./get-token";
 import env from "../schemas/envSchema";
 import { Request, Response, NextFunction } from "express";
+import { UserInfo } from "../@types/types";
 
 //Middleware de validação de token
 function verifyToken(req: Request, res: Response, next: NextFunction) {
@@ -14,7 +15,7 @@ function verifyToken(req: Request, res: Response, next: NextFunction) {
     try{
         const decoded = jwt.verify(token!, env.JWT_SECRET);
 
-        req.userConfig = decoded;
+        req.userConfig = decoded as UserInfo;
         return next();
     }catch(error){
         res.status(400).json({message: "Token inválido."})

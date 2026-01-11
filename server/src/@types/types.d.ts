@@ -50,7 +50,7 @@ export interface UserInfo {
 declare global {
   namespace Express {
     interface Request{
-      userConfig?: string | JwtPayload;
+      userConfig?: UserInfo;
     }
   }
 }

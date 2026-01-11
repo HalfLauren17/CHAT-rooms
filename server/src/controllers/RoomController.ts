@@ -1,5 +1,7 @@
 import Room from "../models/Room";
+import Message from "../models/Message";
 import createUserToken from "../config/create-user-token";
+import querySchema from "../schemas/querySchema";
 import { Request, Response } from "express";
 import { roomCreationSchema } from "../schemas/roomSchema";
 import { z } from "zod";
@@ -49,6 +51,61 @@ class RoomController {
 			}
 
 			return res.status(200).json({ room });
+		} catch (error) {
+			console.log(error);
+			return res.status(500).json({ message: "Erro interno." });
+		}
+	}
+
+	static async getMessagesByRoom(req: Request, res: Response) {
+		//Validations
+		const id = req.params.id;
+
+		const result = z.uuidv4().safeParse(id);
+
+		if (!result.success) {
+			return res.status(422).json({ message: "Id inválido" });
+		}
+
+		if (id !== req.userConfig!.roomId) {
+			return res.status(403).json({ message: "Você não tem acesso a essa sala!" });
+		}
+
+		const paginationParams = querySchema.safeParse(req.query);
+
+		if (!paginationParams.success) {
+			return res.status(422).json({ message: paginationParams.error.issues[0]!.message });
+		}
+
+		try {
+			const room = await Room.findOne({
+				where: { id },
+				attributes: ["id", "password", "isActive"],
+			});
+
+			if (!room) {
+				return res
+					.status(404)
+					.json({ message: "Nenhuma sala foi encontrada para o id fornecido." });
+			}
+
+			if (!room.isActive) {
+				return res.status(410).json({ message: "Esta sala foi desativada." });
+			}
+
+			//Paginação
+			const offset = (paginationParams.data.page - 1) * paginationParams.data.limit;
+
+			const messages = await Message.findAll({
+				where: {
+					roomId: id,
+				},
+				order: [["createdAt", "DESC"]],
+				limit: paginationParams.data.limit,
+				offset,
+			});
+
+			return res.status(200).json({ messages });
 		} catch (error) {
 			console.log(error);
 			return res.status(500).json({ message: "Erro interno." });
