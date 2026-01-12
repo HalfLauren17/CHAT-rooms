@@ -1,11 +1,14 @@
 import { WebSocket } from "ws";
 import { Optional } from "sequelize";
 import { JwtPayload } from "jsonwebtoken";
+import { WebSocket } from "ws";
 
 //Interface websocket
 export interface CustomWebSocket extends WebSocket {
-  currentRoom?: string;
-  username?: string;
+  roomId?: string,
+  userId?: string,
+  permission?: string,
+  isAlive?: boolean
 }
 
 //Interfaces Room
