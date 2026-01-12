@@ -3,6 +3,8 @@ import Message from "../models/Message";
 import { WebSocketServer } from "ws";
 import { CustomWebSocket } from "../@types/types";
 
+const roomDestructionTimers = new Map<string, NodeJS.Timeout>();
+
 class WebSocketController{
     private ws: CustomWebSocket;
     private wss: WebSocketServer;
@@ -13,8 +15,37 @@ class WebSocketController{
     }
 
     public handleConnection(){
-        const roomId = this.ws.roomId;
+        const roomId = this.ws.roomId!;
         console.log(`Cliente conectado na sala de id: ${roomId}`);
+
+        //Cancelar desligamento da sala
+        if(roomDestructionTimers.has(roomId)){
+            clearTimeout(roomDestructionTimers.get(roomId));
+            roomDestructionTimers.delete(roomId);
+        }
+    }
+
+    public handleDisconnect(){
+        const roomId = this.ws.roomId!;
+
+        let usersCount = 0;
+        this.wss.clients.forEach((client: CustomWebSocket) => {
+            if(client.roomId === roomId && client.readyState === this.ws.OPEN){
+                usersCount++;
+            }
+        });
+
+        //Iniciar desligamento da sala
+        if(usersCount === 0){
+            console.log("Sala vazia!");
+            const timer = setTimeout(async () => {
+                await Room.update({isActive: false}, {where: {id: roomId}});
+                roomDestructionTimers.delete(roomId);
+                console.log(`Sala: ${roomId} desativada.`);
+            }, 1000 * 60 * 1); // 1 min
+
+            roomDestructionTimers.set(roomId, timer);
+        }
     }
 }
 
