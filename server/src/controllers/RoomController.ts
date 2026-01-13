@@ -2,11 +2,13 @@ import Room from "../models/Room";
 import Message from "../models/Message";
 import createUserToken from "../config/create-user-token";
 import querySchema from "../schemas/querySchema";
+import userInfoSchema from "../schemas/joinRoomSchema";
 import { Request, Response } from "express";
 import { roomCreationSchema } from "../schemas/roomSchema";
 import { z } from "zod";
 
 import bcrypt from "bcrypt";
+import joinRoomSchema from "../schemas/joinRoomSchema";
 
 class RoomController {
 	static async getActiveRooms(req: Request, res: Response) {
@@ -149,36 +151,33 @@ class RoomController {
 	}
 
 	static async joinRoom(req: Request, res: Response) {
-		const id = req.params.id;
+		const roomId = req.params.id;
+
+		const { password, username } = req.body;
 
 		//Validations
-		const result = z.uuidv4().safeParse(id);
+		const joinRoomParams = joinRoomSchema.safeParse({ roomId, password, username });
 
-		if (!result.success) {
-			return res.status(400).json({ message: "Id inválido" });
-		}
-
-		//Verificar senha
-		const password = req.body.password;
-
-		const result2 = roomCreationSchema.shape.password.safeParse(password);
-
-		if (!result2.success) {
-			const errorMsg = result2.error.issues[0]!.message;
-			console.log(result2);
+		if (!joinRoomParams.success) {
+			const errorMsg = joinRoomParams.error.issues[0]!.message;
+			console.log(errorMsg);
 			return res.status(400).json({ message: errorMsg });
 		}
 
 		try {
 			const room = await Room.findOne({
-				where: { id, isActive: true },
-				attributes: ["id", "password"],
+				where: { id: roomId },
+				attributes: ["id", "isActive", "password"],
 			});
 
 			if (!room) {
 				return res
 					.status(404)
 					.json({ message: "Nenhuma sala foi encontrada para o id fornecido." });
+			}
+
+			if (!room.isActive) {
+				return res.status(410).json({ message: "Esta sala foi desativada." });
 			}
 
 			if (room.password) {
@@ -195,7 +194,8 @@ class RoomController {
 			return await createUserToken(
 				{
 					roomId: room.id,
-					permission: password ? "privateAccess" : "publicAccess",
+					username,
+					permission: room.password ? "privateAccess" : "publicAccess",
 				},
 				req,
 				res

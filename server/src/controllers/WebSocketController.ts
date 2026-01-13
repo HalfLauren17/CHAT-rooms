@@ -16,7 +16,9 @@ class WebSocketController{
 
     public handleConnection(){
         const roomId = this.ws.roomId!;
-        console.log(`Cliente conectado na sala de id: ${roomId}`);
+        const username = this.ws.username!;
+        const permission = this.ws.permission!;
+        console.log(`Cliente:${username} conectado na sala ${permission === "privateAccess"? "privada" : "pública"} de id: ${roomId}`);
 
         //Cancelar desligamento da sala
         if(roomDestructionTimers.has(roomId)){

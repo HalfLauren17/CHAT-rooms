@@ -8,6 +8,6 @@ router.get("/", RoomController.getActiveRooms);
 router.get("/:id", RoomController.getRoomById);
 router.get("/:id/messages", verifyToken, RoomController.getMessagesByRoom);
 router.post("/", RoomController.createRoom);
-router.post("/:id/auth", RoomController.joinRoom);
+router.post("/:id/join", RoomController.joinRoom);
 
 export default router;

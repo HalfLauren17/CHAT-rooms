@@ -6,7 +6,7 @@ import { WebSocket } from "ws";
 //Interface websocket
 export interface CustomWebSocket extends WebSocket {
   roomId?: string,
-  userId?: string,
+  username?: string,
   permission?: string,
   isAlive?: boolean
 }
@@ -46,6 +46,7 @@ export interface MessageCreationAttributes
 //Token interface
 export interface UserInfo {
   roomId: string;
+  username: string;
   permission: string;
 };
 

@@ -47,6 +47,7 @@ export function startSocketServer(server: Server) {
 
 			wss.handleUpgrade(req, socket, head, (ws: CustomWebSocket) => {
 				ws.roomId = decoded.roomId;
+				ws.username = decoded.username;
 				ws.permission = decoded.permission;
 				ws.isAlive = true;
 
