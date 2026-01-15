@@ -37,6 +37,8 @@ async function dbSeed() {
       password: "1234",
     });
 
+    console.log("Salas criadas com sucesso!");
+
     //Mensagens
     const usuarios = ["João", "Maria", "Carlos", "Ana", "Dembele"];
 
@@ -58,7 +60,8 @@ async function dbSeed() {
     await Message.create({
       roomId: salaGeral.id,
       username: "Ana",
-      content: "https://placehold.co/600x400/png",
+      content: "olha essa imagem!",
+      fileUrl: "https://placehold.co/600x400/png",
       type: "image",
     });
 
@@ -83,6 +86,13 @@ async function dbSeed() {
       username: "Nabucodonosor II",
       content: "ܐܣܛܪܢܓܠܐ",
       type: "text",
+    });
+
+    await Message.create({
+      roomId: salaVip.id,
+      username: "Matusalém",
+      fileUrl: "https://placehold.co/67x67/png",
+      type: "image",
     });
 
     console.log("Mensagens inseridas com sucesso.");

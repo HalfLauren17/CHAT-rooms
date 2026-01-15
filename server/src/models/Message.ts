@@ -30,10 +30,13 @@ class Message extends Model<MessageAttributes, MessageCreationAttributes> implem
     @Column(DataType.STRING(30))
     declare username: string;
 
-    @AllowNull(false)
-    @NotEmpty
+    @AllowNull(true)
     @Column(DataType.TEXT)
     declare content: string;
+
+    @AllowNull(true)
+    @Column(DataType.TEXT)
+    declare fileUrl: string | null;
 
     @AllowNull(false)
     @Column(DataType.ENUM("text", "image", "gif"))

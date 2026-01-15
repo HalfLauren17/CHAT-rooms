@@ -1,7 +1,8 @@
 import Room from "../models/Room";
 import Message from "../models/Message";
-import { WebSocketServer } from "ws";
+import { WebSocketServer, WebSocket } from "ws";
 import { CustomWebSocket } from "../@types/types";
+import { roomManager } from "../websocket/RoomManager";
 
 const roomDestructionTimers = new Map<string, NodeJS.Timeout>();
 
@@ -18,7 +19,10 @@ class WebSocketController{
         const roomId = this.ws.roomId!;
         const username = this.ws.username!;
         const permission = this.ws.permission!;
-        console.log(`Cliente:${username} conectado na sala ${permission === "privateAccess"? "privada" : "pública"} de id: ${roomId}`);
+        console.log(`Cliente: ${username} conectado na sala ${permission === "privateAccess"? "privada" : "pública"} de id: ${roomId}`);
+
+        //Inserir na sala
+        roomManager.joinRoom(roomId, this.ws);
 
         //Cancelar desligamento da sala
         if(roomDestructionTimers.has(roomId)){
@@ -30,20 +34,17 @@ class WebSocketController{
     public handleDisconnect(){
         const roomId = this.ws.roomId!;
 
-        let usersCount = 0;
-        this.wss.clients.forEach((client: CustomWebSocket) => {
-            if(client.roomId === roomId && client.readyState === this.ws.OPEN){
-                usersCount++;
-            }
-        });
+        roomManager.leaveRoom(roomId, this.ws);
 
         //Iniciar desligamento da sala
+        const usersCount = roomManager.getClientsbyRoom(roomId)?.size || 0;
+
         if(usersCount === 0){
-            console.log("Sala vazia!");
+            console.log(`Sala '${roomId}' vazia!`);
             const timer = setTimeout(async () => {
                 await Room.update({isActive: false}, {where: {id: roomId}});
                 roomDestructionTimers.delete(roomId);
-                console.log(`Sala: ${roomId} desativada.`);
+                console.log(`Sala '${roomId}' desativada.`);
             }, 1000 * 60 * 1); // 1 min
 
             roomDestructionTimers.set(roomId, timer);

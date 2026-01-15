@@ -2,13 +2,12 @@ import Room from "../models/Room";
 import Message from "../models/Message";
 import createUserToken from "../config/create-user-token";
 import querySchema from "../schemas/querySchema";
-import userInfoSchema from "../schemas/joinRoomSchema";
+import joinRoomSchema from "../schemas/joinRoomSchema";
 import { Request, Response } from "express";
 import { roomCreationSchema } from "../schemas/roomSchema";
 import { z } from "zod";
 
 import bcrypt from "bcrypt";
-import joinRoomSchema from "../schemas/joinRoomSchema";
 
 class RoomController {
 	static async getActiveRooms(req: Request, res: Response) {

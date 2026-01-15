@@ -33,17 +33,17 @@ export function startSocketServer(server: Server) {
 				attributes: ["isActive"],
 			});
 
-      if(!room){
-        socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
-        socket.destroy();
-        return;
-      }
+			if (!room) {
+				socket.write("HTTP/1.1 404 Not Found\r\n\r\n");
+				socket.destroy();
+				return;
+			}
 
-      if(!room.isActive){
-        socket.write('HTTP/1.1 410 Gone\r\n\r\n');
-        socket.destroy();
-        return;
-      }
+			if (!room.isActive) {
+				socket.write("HTTP/1.1 410 Gone\r\n\r\n");
+				socket.destroy();
+				return;
+			}
 
 			wss.handleUpgrade(req, socket, head, (ws: CustomWebSocket) => {
 				ws.roomId = decoded.roomId;
@@ -68,7 +68,19 @@ export function startSocketServer(server: Server) {
 		controller.handleConnection();
 
 		//Eventos WebSocket
-		//ws.on("message", );
+		ws.on("message", (data) => {
+			let bufferData: Buffer;
+
+			if (Array.isArray(data)) {
+				bufferData = Buffer.concat(data);
+			} else if (data instanceof ArrayBuffer) {
+				bufferData = Buffer.from(data);
+			} else {
+				bufferData = data;
+			}
+
+			controller.handleMessage(bufferData);
+		});
 		ws.on("close", () => controller.handleDisconnect());
 
 		ws.on("error", (err) => console.error("Erro no socket: ", err));
