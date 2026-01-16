@@ -8,6 +8,7 @@ import { roomCreationSchema } from "../schemas/roomSchema";
 import { z } from "zod";
 
 import bcrypt from "bcrypt";
+import { roomManager } from "../websocket/RoomManager";
 
 class RoomController {
 	static async getActiveRooms(req: Request, res: Response) {
@@ -166,9 +167,10 @@ class RoomController {
 		try {
 			const room = await Room.findOne({
 				where: { id: roomId },
-				attributes: ["id", "isActive", "password"],
+				attributes: ["id", "capacity", "isActive", "password"],
 			});
 
+			//Room validations
 			if (!room) {
 				return res
 					.status(404)
@@ -177,6 +179,21 @@ class RoomController {
 
 			if (!room.isActive) {
 				return res.status(410).json({ message: "Esta sala foi desativada." });
+			}
+
+			//Cliente validations
+			const clientsNumber = roomManager.getRoomSize(room.id);
+
+			if (clientsNumber >= room.capacity) {
+				return res.status(503).json({ message: "A sala atingiu a capacidade máxima." });
+			}
+
+			const isNameUnique = roomManager.isUsernameUnique(username, room.id);
+
+			if (!isNameUnique) {
+				return res
+				.status(409)
+				.json({ message: "Escolha outro nome para entrar na sala." });
 			}
 
 			if (room.password) {
@@ -190,6 +207,7 @@ class RoomController {
 				}
 			}
 
+			//Criação de token
 			return await createUserToken(
 				{
 					roomId: room.id,

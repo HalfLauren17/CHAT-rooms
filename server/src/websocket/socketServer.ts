@@ -7,6 +7,7 @@ import { WebSocketServer } from "ws";
 import { CustomWebSocket } from "../@types/types";
 import { Server } from "http";
 import { parse } from "url";
+import { roomManager } from "./RoomManager";
 
 export function startSocketServer(server: Server) {
 	const wss = new WebSocketServer({ noServer: true });
@@ -30,9 +31,10 @@ export function startSocketServer(server: Server) {
 
 			const room = await Room.findOne({
 				where: { id: decoded.roomId },
-				attributes: ["isActive"],
+				attributes: ["capacity", "isActive"],
 			});
 
+			//room validation
 			if (!room) {
 				socket.write("HTTP/1.1 404 Not Found\r\n\r\n");
 				socket.destroy();
@@ -41,6 +43,23 @@ export function startSocketServer(server: Server) {
 
 			if (!room.isActive) {
 				socket.write("HTTP/1.1 410 Gone\r\n\r\n");
+				socket.destroy();
+				return;
+			}
+
+			//Cliente validations
+			const clientsNumber = roomManager.getRoomSize(decoded.roomId)
+
+			if(clientsNumber >= room.capacity){
+				socket.write("HTTP/1.1 503 Service Unavailable\r\n\r\n");
+				socket.destroy();
+				return;
+			}
+
+			const isNameUnique = roomManager.isUsernameUnique(decoded.username, decoded.roomId);
+
+			if(!isNameUnique){
+				socket.write("HTTP/1.1 409 Conflict\r\n\r\n");
 				socket.destroy();
 				return;
 			}
