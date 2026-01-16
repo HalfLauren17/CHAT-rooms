@@ -54,6 +54,7 @@ class Room
 
 	@AllowNull(false)
 	@Min(2)
+	@Default(5)
 	@Column(DataType.INTEGER)
 	declare capacity: number;
 

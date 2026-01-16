@@ -63,7 +63,7 @@ export function startSocketServer(server: Server) {
 
 	//Socket connection
 	wss.on("connection", (ws: CustomWebSocket) => {
-		const controller = new WebSocketController(ws, wss);
+		const controller = new WebSocketController(ws);
 
 		controller.handleConnection();
 

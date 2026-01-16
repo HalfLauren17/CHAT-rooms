@@ -56,3 +56,36 @@ declare global {
 		}
 	}
 }
+
+//Payloads de mensagem
+export interface ChatPayload {
+	content: string | null | undefined;
+	fileUrl: string | null | undefined;
+	type: "text" | "image" | "gif";
+}
+
+export interface TypingPayload {
+	isTyping: boolean;
+}
+
+export type IncomingMessage =
+	| {
+			type: "chatMessage";
+			payload: ChatPayload;
+	  }
+	| { type: "userTyping"; payload: TypingPayload }
+	| { type: "ping"; payload?: never };
+
+//Respostas
+export interface SuccessResponse {
+	type: "newMessage";
+	message: MessageAttributes;
+}
+
+export interface TypingResponse {
+	type: "userTyping";
+	payload: {
+		username: string;
+		isTyping: boolean;
+	};
+}
