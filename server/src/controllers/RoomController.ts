@@ -26,12 +26,16 @@ class RoomController {
 		}
 
 		try {
-			//Paginação
+			//Paginação e Busca
 			const limit = paginationParams.data.limit;
 			const offset = (paginationParams.data.page - 1) * limit;
+			const search = paginationParams.data.search;
 
 			const rooms = await Room.findAll({
-				where: { isActive: true },
+				where: {
+					isActive: true,
+					...(search ? { name: { [Op.iLike]: `%${search}%` } } : {}),//Busca textual
+				},
 				order: [["createdAt", "DESC"]],
 				attributes: {
 					exclude: ["password", "isActive"],

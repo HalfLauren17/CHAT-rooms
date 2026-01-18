@@ -12,6 +12,12 @@ export const paginationOffsetSchema = z.object({
 		.max(100, "O limite deve ser no máximo 100.")
 		.positive("O limite de paginação precisa ser positivo!")
 		.default(20),
+	search: z
+		.string("O nome da sala deve ser um texto!")
+		.trim()
+		.min(1, "O nome da sala não pode estar vazio")
+		.max(50, "O nome da sala deve ter no máximo 50 caracteres!")
+		.optional(),
 });
 
 export const paginationCursorSchema = z.object({

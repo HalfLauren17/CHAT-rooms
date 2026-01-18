@@ -9,6 +9,10 @@ async function dbSeed() {
     await sequelize.sync({ force: true });
 
     //Salas
+    const roomCount = 60;
+    for(let i = 0; i < roomCount; i++)
+      await Room.create({name: `Sala ${i + 1}`, capacity: 5});
+
     const salaGeral = await Room.create({
       name: "Lounge Geral",
       capacity: 50,
