@@ -32,7 +32,7 @@ class RoomController {
 
 			const rooms = await Room.findAll({
 				where: { isActive: true },
-				order: [["createdAt", "desc"]],
+				order: [["createdAt", "DESC"]],
 				attributes: {
 					exclude: ["password", "isActive"],
 				},
