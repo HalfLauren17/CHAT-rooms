@@ -43,7 +43,8 @@ async function dbSeed() {
     const usuarios = ["João", "Maria", "Carlos", "Ana", "Dembele"];
 
     //Sala 1
-    for (let i = 0; i < 30; i++) {
+    const messageCount = 100;
+    for (let i = 0; i < messageCount; i++) {
       const userAleatorio =
         usuarios[Math.floor(Math.random() * usuarios.length)];
 

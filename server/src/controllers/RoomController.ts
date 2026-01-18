@@ -1,24 +1,43 @@
 import Room from "../models/Room";
 import Message from "../models/Message";
 import createUserToken from "../config/create-user-token";
-import querySchema from "../schemas/querySchema";
 import joinRoomSchema from "../schemas/joinRoomSchema";
-import { Request, Response } from "express";
-import { roomCreationSchema } from "../schemas/roomSchema";
-import { z } from "zod";
-
 import bcrypt from "bcrypt";
+import { Request, Response } from "express";
+import { Op } from "sequelize";
 import { roomManager } from "../websocket/RoomManager";
+import { roomCreationSchema } from "../schemas/roomSchema";
+import {
+	paginationCursorSchema,
+	paginationOffsetSchema,
+} from "../schemas/paginationSchema";
+import { z } from "zod";
 
 class RoomController {
 	static async getActiveRooms(req: Request, res: Response) {
+		//Validations
+		const paginationParams = paginationOffsetSchema.safeParse(req.query);
+
+		if (!paginationParams.success) {
+			const errorMsg = paginationParams.error.issues[0]!.message;
+			return res
+				.status(422)
+				.json({ message: `Erro ao processar a requisição: ${errorMsg}` });
+		}
+
 		try {
+			//Paginação
+			const limit = paginationParams.data.limit;
+			const offset = (paginationParams.data.page - 1) * limit;
+
 			const rooms = await Room.findAll({
 				where: { isActive: true },
 				order: [["createdAt", "desc"]],
 				attributes: {
 					exclude: ["password", "isActive"],
 				},
+				limit,
+				offset,
 			});
 
 			return res.status(200).json({ rooms });
@@ -73,10 +92,13 @@ class RoomController {
 			return res.status(403).json({ message: "Você não tem acesso a essa sala!" });
 		}
 
-		const paginationParams = querySchema.safeParse(req.query);
+		const paginationParams = paginationCursorSchema.safeParse(req.query);
 
 		if (!paginationParams.success) {
-			return res.status(422).json({ message: paginationParams.error.issues[0]!.message });
+			const errorMsg = paginationParams.error.issues[0]!.message;
+			return res
+				.status(422)
+				.json({ message: `Erro ao processar a requisição: ${errorMsg}` });
 		}
 
 		try {
@@ -96,15 +118,28 @@ class RoomController {
 			}
 
 			//Paginação
-			const offset = (paginationParams.data.page - 1) * paginationParams.data.limit;
+			const msgId = paginationParams.data.msgId;
+			const msgCreationDate = paginationParams.data.msgCreationDate;
+			const limit = paginationParams.data.limit;
 
+			//	prettier-ignore
 			const messages = await Message.findAll({
 				where: {
 					roomId: id,
+					...(msgId && msgCreationDate ? {//Query de paginação por cursor
+						[Op.or]: [
+							{
+								createdAt: { [Op.lt]: msgCreationDate },
+							},
+							{
+								createdAt: msgCreationDate,
+								id: { [Op.lt]: msgId },
+							},
+						],
+					}: {}),
 				},
+				limit,
 				order: [["createdAt", "DESC"]],
-				limit: paginationParams.data.limit,
-				offset,
 			});
 
 			return res.status(200).json({ messages });
@@ -192,8 +227,8 @@ class RoomController {
 
 			if (!isNameUnique) {
 				return res
-				.status(409)
-				.json({ message: "Escolha outro nome para entrar na sala." });
+					.status(409)
+					.json({ message: "Escolha outro nome para entrar na sala." });
 			}
 
 			if (room.password) {
