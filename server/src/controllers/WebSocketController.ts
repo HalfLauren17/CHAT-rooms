@@ -10,9 +10,28 @@ const roomDestructionTimers = new Map<string, NodeJS.Timeout>();
 
 class WebSocketController{
     private ws: CustomWebSocket;
+    private heartbeatInterval!  : NodeJS.Timeout;
 
     constructor(ws: CustomWebSocket){
-        this.ws = ws
+        this.ws = ws;
+        this.setupHeartbeat();
+    }
+
+    private setupHeartbeat(){
+        this.ws.on("pong", () => {
+            this.ws.isAlive = true;
+        });
+
+        this.heartbeatInterval = setInterval(() => {
+            if(!this.ws.isAlive){
+                return this.ws.terminate();
+            }
+
+            this.ws.isAlive = false;
+            this.ws.ping();
+        }, 30000);
+
+        this.ws.on("close", () => clearInterval(this.heartbeatInterval));
     }
 
     public handleConnection(){
