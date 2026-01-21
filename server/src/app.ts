@@ -1,9 +1,15 @@
 import express from "express";
 import path from "path";
+import cors from "cors";
+import env from "./schemas/envSchema";
+
 const app = express();
 
 //JSON
 app.use(express.json());
+
+//Cors
+app.use(cors({ credentials: true, origin: env.API_URL }));
 
 const uploadFolder = path.resolve(__dirname, ".", "uploads");
 
