@@ -34,7 +34,7 @@ class RoomController {
 			const rooms = await Room.findAll({
 				where: {
 					isActive: true,
-					...(search ? { name: { [Op.iLike]: `%${search}%` } } : {}),//Busca textual
+					...(search ? { name: { [Op.iLike]: `%${search}%` } } : {}), //Busca textual
 				},
 				order: [["createdAt", "DESC"]],
 				attributes: {
@@ -163,7 +163,7 @@ class RoomController {
 		}
 
 		//Criação de sala
-		const { name, capacity, password } = result.data;
+		const { name, username, capacity, password } = result.data;
 
 		try {
 			const nRoom = await Room.create({
@@ -172,14 +172,27 @@ class RoomController {
 				password: password || null,
 			});
 
-			return res.status(201).json({
-				message: "Sala criada com êxito.",
-				room: {
-					id: nRoom.id,
-					name: nRoom.name,
-					capacity: nRoom.capacity,
+			//Criação do token
+
+			return await createUserToken(
+				{
+					roomId: nRoom.id,
+					username,
+					permission: nRoom.password ? "privateAccess" : "publicAccess",
 				},
-			});
+				req,
+				res,
+				{
+					message: "Sala criada com êxito",
+					username,
+					room: {
+						id: nRoom.id,
+						name: nRoom.name,
+						capacity: nRoom.capacity,
+					},
+				},
+				201
+			);
 		} catch (error: any) {
 			if (error.name === "SequelizeUniqueConstraintError") {
 				return res.status(409).json({ message: "Já existe uma sala com este nome." });
@@ -254,7 +267,9 @@ class RoomController {
 					permission: room.password ? "privateAccess" : "publicAccess",
 				},
 				req,
-				res
+				res,
+				{ message: "Acesso autorizado" },
+				200
 			);
 		} catch (error) {
 			console.log(error);

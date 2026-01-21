@@ -48,9 +48,9 @@ export function startSocketServer(server: Server) {
 			}
 
 			//Cliente validations
-			const clientsNumber = roomManager.getRoomSize(decoded.roomId)
+			const clientsNumber = roomManager.getRoomSize(decoded.roomId);
 
-			if(clientsNumber >= room.capacity){
+			if (clientsNumber >= room.capacity) {
 				socket.write("HTTP/1.1 503 Service Unavailable\r\n\r\n");
 				socket.destroy();
 				return;
@@ -58,7 +58,7 @@ export function startSocketServer(server: Server) {
 
 			const isNameUnique = roomManager.isUsernameUnique(decoded.username, decoded.roomId);
 
-			if(!isNameUnique){
+			if (!isNameUnique) {
 				socket.write("HTTP/1.1 409 Conflict\r\n\r\n");
 				socket.destroy();
 				return;
