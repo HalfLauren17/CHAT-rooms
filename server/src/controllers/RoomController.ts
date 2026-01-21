@@ -12,6 +12,7 @@ import {
 	paginationOffsetSchema,
 } from "../schemas/paginationSchema";
 import { z } from "zod";
+import { logger } from "../config/logger";
 
 class RoomController {
 	static async getActiveRooms(req: Request, res: Response) {
@@ -46,7 +47,7 @@ class RoomController {
 
 			return res.status(200).json({ rooms });
 		} catch (error) {
-			console.log(error);
+			logger.error(`Erro ao encontrar salas: ${error}`);
 			return res.status(500).json({ message: "Erro interno" });
 		}
 	}
@@ -77,7 +78,7 @@ class RoomController {
 
 			return res.status(200).json({ room });
 		} catch (error) {
-			console.log(error);
+			logger.error(`Erro ao encontrar sala por id: ${error}`);
 			return res.status(500).json({ message: "Erro interno." });
 		}
 	}
@@ -148,7 +149,7 @@ class RoomController {
 
 			return res.status(200).json({ messages });
 		} catch (error) {
-			console.log(error);
+			logger.error(`Erro ao encontrar mensagens: ${error}`);
 			return res.status(500).json({ message: "Erro interno." });
 		}
 	}
@@ -212,7 +213,6 @@ class RoomController {
 
 		if (!joinRoomParams.success) {
 			const errorMsg = joinRoomParams.error.issues[0]!.message;
-			console.log(errorMsg);
 			return res.status(400).json({ message: errorMsg });
 		}
 
@@ -272,7 +272,7 @@ class RoomController {
 				200
 			);
 		} catch (error) {
-			console.log(error);
+			logger.error(`Erro ao se juntar a sala: ${error}`);
 			return res.status(500).json({ message: "Erro interno." });
 		}
 	}

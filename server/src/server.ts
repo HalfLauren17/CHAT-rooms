@@ -3,6 +3,7 @@ import env from "./schemas/envSchema";
 import sequelize from "./db/conn";
 import { startSocketServer } from "./websocket/socketServer";
 import { createServer } from "http";
+import { logger } from "./config/logger";
 
 const port = env.PORT;
 
@@ -14,16 +15,16 @@ const wss = startSocketServer(server);
 async function main() {
 	try {
 		await sequelize.authenticate();
-		console.log("Postgres conectado!");
+		logger.info("Postgres conectado!");
 
 		await sequelize.sync();
-		console.log("Tabelas sincronizadas.");
+		logger.info("Tabelas sincronizadas.");
 
 		server.listen(port, () => {
-			console.log(`Servidor rodando na porta: ${port}.`);
+			logger.info(`Servidor rodando na porta: ${port}.`);
 		});
 	} catch (error) {
-		console.error(error);
+		logger.error(error);
 
 		process.exit(1);
 	}
@@ -33,10 +34,10 @@ main();
 
 //Fechar server
 function closeConnection(command: string) {
-	console.log(`${command}:`);
+	logger.warn(`${command}`);
 
 	server.close(() => {
-		console.log("\tServidor fechado com êxito.");
+		logger.info("\tServidor fechado com êxito.");
 	});
 
 	wss.clients.forEach((client) => {
@@ -46,11 +47,11 @@ function closeConnection(command: string) {
 	sequelize
 		.close()
 		.then(() => {
-			console.log("\tPostgres desconectado.");
+			logger.info("\tPostgres desconectado.");
 			process.exit(0);
 		})
 		.catch((err) => {
-			console.log("Erro ao fechar o banco: ", err);
+			logger.error(`Erro ao fechar o banco: ${err}`);
 			process.exit(1);
 		});
 }

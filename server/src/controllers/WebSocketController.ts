@@ -5,6 +5,7 @@ import { WebSocket } from "ws";
 import { CustomWebSocket, TypingPayload, TypingResponse } from "../@types/types";
 import { roomManager } from "../websocket/RoomManager";
 import { IncomingMessage, ChatPayload, SuccessResponse } from "../@types/types";
+import { logger } from "../config/logger";
 
 const roomDestructionTimers = new Map<string, NodeJS.Timeout>();
 
@@ -38,7 +39,7 @@ class WebSocketController {
 		const roomId = this.ws.roomId!;
 		const username = this.ws.username!;
 		const permission = this.ws.permission!;
-		console.log(
+		logger.info(
 			`Cliente: ${username} conectado na sala ${
 				permission === "privateAccess" ? "privada" : "pública"
 			} de id: ${roomId}`
@@ -63,11 +64,11 @@ class WebSocketController {
 		const usersCount = roomManager.getClientsbyRoom(roomId)?.size || 0;
 
 		if (usersCount === 0) {
-			console.log(`Sala '${roomId}' vazia!`);
+			logger.info(`Sala '${roomId}' vazia!`);
 			const timer = setTimeout(async () => {
 				await Room.update({ isActive: false }, { where: { id: roomId } });
 				roomDestructionTimers.delete(roomId);
-				console.log(`Sala '${roomId}' desativada.`);
+				logger.info(`Sala '${roomId}' desativada.`);
 			}, 1000 * 60 * 1); // 1 min
 
 			roomDestructionTimers.set(roomId, timer);
@@ -100,7 +101,7 @@ class WebSocketController {
 					this.sendError("O tipo da mensagem é desconhecido.");
 			}
 		} catch (err) {
-			console.error("Erro ao processar mensagem:", err);
+			logger.error(`Erro ao processar mensagem: ${err}`);
 			this.sendError("Formato de mensagem inválido!");
 		}
 	}

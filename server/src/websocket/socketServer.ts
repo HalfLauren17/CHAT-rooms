@@ -8,6 +8,7 @@ import { CustomWebSocket } from "../@types/types";
 import { Server } from "http";
 import { parse } from "url";
 import { roomManager } from "./RoomManager";
+import { logger } from "../config/logger";
 
 export function startSocketServer(server: Server) {
 	const wss = new WebSocketServer({ noServer: true });
@@ -73,7 +74,7 @@ export function startSocketServer(server: Server) {
 				wss.emit("connection", ws, req);
 			});
 		} catch (err) {
-			console.log(err);
+			logger.error(`Erro ao fazer upgrade: ${err}`);
 			socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
 			socket.destroy();
 			return;
@@ -102,7 +103,7 @@ export function startSocketServer(server: Server) {
 		});
 		ws.on("close", () => controller.handleDisconnect());
 
-		ws.on("error", (err) => console.error("Erro no socket: ", err));
+		ws.on("error", (err) => logger.error(`Erro no socket: ${err}`));
 	});
 
 	return wss;

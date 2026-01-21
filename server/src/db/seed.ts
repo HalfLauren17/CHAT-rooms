@@ -1,6 +1,7 @@
 import sequelize from "./conn";
 import Room from "../models/Room";
 import Message from "../models/Message";
+import { logger } from "../config/logger";
 
 async function dbSeed() {
   try {
@@ -41,7 +42,7 @@ async function dbSeed() {
       password: "1234",
     });
 
-    console.log("Salas criadas com sucesso!");
+    logger.info("Salas criadas com sucesso!");
 
     //Mensagens
     const usuarios = ["João", "Maria", "Carlos", "Ana", "Dembele"];
@@ -100,9 +101,9 @@ async function dbSeed() {
       type: "image",
     });
 
-    console.log("Mensagens inseridas com sucesso.");
+    logger.info("Mensagens inseridas com sucesso.");
   } catch (error) {
-    console.error("Erro ao rodar seed:", error);
+    logger.error(`Erro ao rodar seed: ${error}`);
   } finally {
     await sequelize.close();
     process.exit(0);
