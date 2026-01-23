@@ -9,3 +9,4 @@ dist/
 *webp
 *gif
 logs/
+.vscode/
