@@ -1,8 +1,17 @@
 @import "tailwindcss";
 
+@theme {
+  --color-primary: #6B71F2;
+  --color-secondary: #0FF2B2;
+  --color-primary-shadow: #585DC8;
+
+  --color-cream: #FDFBD4;
+}
+
 html, body, #root {
   height: 100%;
   margin: 0;
+  background-color: #f2f2f2;
   font-family: 'Inter', sans-serif;
   box-sizing: border-box;
 }
