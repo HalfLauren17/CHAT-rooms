@@ -7,6 +7,7 @@ import NotFound from "./components/pages/NotFound";
 
 //Layouts
 import Navbar from "./components/layouts/Navbar";
+import Footer from "./components/layouts/Footer";
 
 function App() {
 	//Validação das variaveis de ambiente
@@ -28,6 +29,7 @@ function App() {
 				<Route path="/" element={<Home />}></Route>
 				<Route path="*" element={<NotFound />}></Route>
 			</Routes>
+			<Footer />
 		</BrowserRouter>
 	);
 }
