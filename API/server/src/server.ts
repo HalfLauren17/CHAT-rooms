@@ -6,6 +6,7 @@ import { createServer } from "http";
 import { logger } from "./config/logger";
 
 const port = env.PORT;
+const hostname = env.HOST_NAME;
 
 const server = createServer(app);
 
@@ -20,7 +21,7 @@ async function main() {
 		await sequelize.sync();
 		logger.info("Tabelas sincronizadas.");
 
-		server.listen(port, () => {
+		server.listen(port, hostname, () => {
 			logger.info(`Servidor rodando na porta: ${port}.`);
 		});
 	} catch (error) {

@@ -4,7 +4,7 @@ import createUserToken from "../config/create-user-token";
 import joinRoomSchema from "../schemas/joinRoomSchema";
 import bcrypt from "bcrypt";
 import { Request, Response } from "express";
-import { Op } from "sequelize";
+import { Op, Sequelize } from "sequelize";
 import { roomManager } from "../websocket/RoomManager";
 import { roomCreationSchema } from "../schemas/roomSchema";
 import {
@@ -39,6 +39,7 @@ class RoomController {
 				},
 				order: [["createdAt", "DESC"]],
 				attributes: {
+					include:[[Sequelize.literal(`"password" IS NOT NULL`), "hasPassword"]],
 					exclude: ["password", "isActive"],
 				},
 				limit,
@@ -66,6 +67,7 @@ class RoomController {
 			const room = await Room.findOne({
 				where: { id, isActive: true },
 				attributes: {
+					include:[[Sequelize.literal(`"password" IS NOT NULL`), "hasPassword"]],
 					exclude: ["password", "isActive"],
 				},
 			});

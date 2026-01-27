@@ -11,7 +11,7 @@ const app = express();
 app.use(express.json());
 
 //Cors
-app.use(cors({ credentials: true, origin: env.API_URL }));
+app.use(cors({ credentials: true, origin: "*" }));
 
 const uploadFolder = path.resolve(__dirname, ".", "uploads");
 
