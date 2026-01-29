@@ -32,21 +32,21 @@ class RoomController {
 			const offset = (paginationParams.data.page - 1) * limit;
 			const search = paginationParams.data.search;
 
-			const rooms = await Room.findAll({
+			const rooms = await Room.findAndCountAll({
 				where: {
 					isActive: true,
 					...(search ? { name: { [Op.iLike]: `%${search}%` } } : {}), //Busca textual
 				},
 				order: [["createdAt", "DESC"]],
 				attributes: {
-					include:[[Sequelize.literal(`"password" IS NOT NULL`), "hasPassword"]],
+					include: [[Sequelize.literal(`"password" IS NOT NULL`), "hasPassword"]],
 					exclude: ["password", "isActive"],
 				},
 				limit,
 				offset,
 			});
 
-			return res.status(200).json({ rooms });
+			return res.status(200).json({ total: rooms.count, rooms: rooms.rows});
 		} catch (error) {
 			logger.error(`Erro ao encontrar salas: ${error}`);
 			return res.status(500).json({ message: "Erro interno" });
@@ -67,7 +67,7 @@ class RoomController {
 			const room = await Room.findOne({
 				where: { id, isActive: true },
 				attributes: {
-					include:[[Sequelize.literal(`"password" IS NOT NULL`), "hasPassword"]],
+					include: [[Sequelize.literal(`"password" IS NOT NULL`), "hasPassword"]],
 					exclude: ["password", "isActive"],
 				},
 			});
