@@ -15,17 +15,45 @@ function Paginationbar({ currentPage, totalPages, onPageChange }: PaginationProp
 
 	function getPageNumbers() {
 		const pages = [];
-		for (let i = 1; i <= totalPages; i++) pages.push(i);
+
+		const firstPage = 1;
+		const lastPage = totalPages;
+		const previousPage = currentPage - 1;
+		const nextPage = currentPage + 1;
+
+		//Primeira
+		pages.push(firstPage);
+
+		//Verifica e adciona '...' se ha espaço entra a primeira pagina e a pagina anterior a atual
+		if (Math.abs(firstPage - previousPage) > 1) pages.push("...");
+
+		//Anterior
+		if (firstPage < previousPage) pages.push(previousPage);
+
+		//Atual
+		if (currentPage !== firstPage && currentPage !== lastPage) pages.push(currentPage);
+
+		//Proxima
+		if (lastPage > nextPage) pages.push(nextPage);
+
+		//Verifica e adciona '...' se ha espaço entra a ultima pagina e a pagina posterior a atual
+		if (Math.abs(lastPage - nextPage) > 1) pages.push("...");
+
+		//Ultima
+		pages.push(lastPage);
+
 		return pages;
 	}
 
 	//Styles
-	const baseBtnStyle = "relative block rounded-full px-3 py-1.5 text-sm font-medium transition-all duration-300 focus:outline-none";
-  
+	const baseBtnStyle =
+		"relative block rounded-full px-3 py-1.5 text-sm font-medium transition-all duration-300 focus:outline-none";
+
 	const activeStyle = "bg-primary text-white shadow-md shadow-primary/40 scale-105";
-	
-	const inactiveStyle = "bg-transparent text-slate-600 hover:bg-secondary/20 hover:text-primary";
-	
+
+	const inactiveStyle =
+		"bg-transparent text-slate-600 hover:bg-secondary/20 hover:text-primary";
+
 	const disabledStyle = "pointer-events-none text-slate-300";
 
 	return (
@@ -44,21 +72,18 @@ function Paginationbar({ currentPage, totalPages, onPageChange }: PaginationProp
 					</button>
 				</li>
 
-				{getPageNumbers().map((page) => (
-					<li key={page} aria-current={page === currentPage ? "page" : undefined}>
+				{getPageNumbers().map((page, i) => (
+					<li key={i} aria-current={page === currentPage ? "page" : undefined}>
 						<button
-							onClick={() => onPageChange(page)}
+							onClick={() => {
+								if (typeof page === "number") onPageChange(page);
+							}}
 							className={`
 								${baseBtnStyle} 
 								${page === currentPage ? activeStyle : inactiveStyle}
 							`}
 						>
 							{page}
-							{page === currentPage && (
-								<span className="absolute -m-px h-px w-px overflow-hidden whitespace-nowrap border-0 p-0 [clip:rect(0,0,0,0)]">
-									(atual)
-								</span>
-							)}
 						</button>
 					</li>
 				))}
