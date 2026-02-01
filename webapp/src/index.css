@@ -5,7 +5,18 @@
   --color-secondary: #0FF2B2;
   --color-primary-shadow: #585DC8;
 
-  --color-cream: #FDFBD4;
+  --color-light-gray: #F2F2F2;
+  --color-secondary-100: #5ff2e9;
+
+  --animate-loading: loading 1.5s steps(1, end) infinite;
+
+  @keyframes loading {
+    0% {content: ""}
+    25% {content: "."}
+    50% {content: ".."}
+    75% {content: "..."}
+    100% {content: ""}
+  }
 }
 
 html, body, #root {

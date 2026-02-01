@@ -24,6 +24,10 @@ function Paginationbar({ currentPage, totalPages, onPageChange }: PaginationProp
 		//Primeira
 		pages.push(firstPage);
 
+		//Caso só tenha uma pgina
+		if(firstPage === lastPage)
+			return pages;
+
 		//Verifica e adciona '...' se ha espaço entra a primeira pagina e a pagina anterior a atual
 		if (Math.abs(firstPage - previousPage) > 1) pages.push("...");
 
@@ -58,7 +62,7 @@ function Paginationbar({ currentPage, totalPages, onPageChange }: PaginationProp
 
 	return (
 		<nav className="justify-self-center">
-			<ul className="list-style-none flex gap-1">
+			<ul className="list-style-none flex md:gap-2">
 				<li>
 					<button
 						onClick={handlePrevious}

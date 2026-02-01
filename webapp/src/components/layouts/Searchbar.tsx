@@ -13,7 +13,7 @@ function Searchbar({ onSubmitSearch, onSearchChange, onSearchClean, searchString
 					type="text"
 					maxLength={50}
 					placeholder="Pesquisar sala..."
-					className="w-full bg-light-grey border border-gray-700 rounded-lg py-3 pl-10 pr-4 text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-shadow"
+					className="w-full bg-cyan-50/20 border border-gray-700 rounded-lg py-3 pl-10 pr-4 text-neutral-900 focus:outline-none focus:ring-2 focus:ring-primary-shadow"
 					value={searchString}
 					onChange={(e) => onSearchChange(e.target.value)}
 				/>

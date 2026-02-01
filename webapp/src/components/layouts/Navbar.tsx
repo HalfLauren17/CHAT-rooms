@@ -7,12 +7,12 @@ export default function Navbar() {
 			<Link to="/">
 				<div className="flex items-center">
 					<img className="mr-1.5 w-10" src={Logo} alt="logo" />
-					<h1 className="text-xl font-bold text-shadow-md text-shadow-primary-shadow">ChatRooms</h1>
+					<h1 className="text-2xl lg:text-3xl font-bold bg-linear-135 from-secondary to-secondary-100 bg-clip-text text-transparent drop-shadow-md drop-shadow-primary-shadow">ChatRooms</h1>
 				</div>
 			</Link>
 			<ul className="flex items-center list-none text-sm gap-3">
 				<li className="cursor-pointer font-bold rounded-lg px-3 py-2  transition duration-200 hover:bg-primary-shadow hover:text-white">
-					<Link to="/"> Home </Link>
+					<Link to="/rooms"> Lobby </Link>
 				</li>
 			</ul>
 		</nav>

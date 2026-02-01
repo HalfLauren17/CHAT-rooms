@@ -3,11 +3,13 @@ import { BrowserRouter, Routes, Route } from "react-router";
 
 //Pages
 import Home from "./components/pages/Home";
+import Lobby from "./components/pages/Lobby";
 import NotFound from "./components/pages/NotFound";
 
 //Layouts
 import Navbar from "./components/layouts/Navbar";
 import Footer from "./components/layouts/Footer";
+import { Toaster } from "sonner";
 
 function App() {
 	//Validação das variaveis de ambiente
@@ -25,7 +27,9 @@ function App() {
 	return (
 		<BrowserRouter>
 			<Navbar />
+			<Toaster richColors position="bottom-right"/>
 			<Routes>
+				<Route path="/rooms" element={<Lobby />}></Route>
 				<Route path="/" element={<Home />}></Route>
 				<Route path="*" element={<NotFound />}></Route>
 			</Routes>
