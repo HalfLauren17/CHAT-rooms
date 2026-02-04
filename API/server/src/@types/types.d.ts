@@ -20,10 +20,14 @@ export interface RoomAttributes {
 	capacity: number;
 	createdAt?: Date;
 	updatedAt?: Date;
+	currentUserCount?: number;
 }
 
 export interface RoomCreationAttributes
-	extends Optional<RoomAttributes, "id" | "isActive" | "createdAt" | "updatedAt"> {}
+	extends Optional<
+		RoomAttributes,
+		"id" | "isActive" | "createdAt" | "updatedAt" | "currentUserCount"
+	> {}
 
 //Interfaces Message e MessageType
 export type MessageType = "text" | "image" | "gif";
@@ -68,7 +72,13 @@ export interface TypingPayload {
 	isTyping: boolean;
 }
 
+export interface UpdatePayload {
+	roomId: string;
+	currentUserCount: number;
+}
+
 export type IncomingMessage =
+	| { type: "joinRoom"; token: string }
 	| {
 			type: "chatMessage";
 			payload: ChatPayload;
@@ -77,7 +87,7 @@ export type IncomingMessage =
 	| { type: "ping"; payload?: never };
 
 //Respostas
-export interface SuccessResponse {
+export interface MessageResponse {
 	type: "newMessage";
 	message: MessageAttributes;
 }
@@ -88,4 +98,9 @@ export interface TypingResponse {
 		username: string;
 		isTyping: boolean;
 	};
+}
+
+export interface UpdateLobbyResponse {
+	type: "updateLobby";
+	payload: UpdatePayload[];
 }

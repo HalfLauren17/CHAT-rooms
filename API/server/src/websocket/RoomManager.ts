@@ -1,4 +1,4 @@
-import { CustomWebSocket } from "../@types/types";
+import { CustomWebSocket, UpdatePayload } from "../@types/types";
 
 class RoomManager {
 	private rooms = new Map<string, Set<CustomWebSocket>>();
@@ -36,6 +36,18 @@ class RoomManager {
 	public getRoomSize(roomId: string) {
 		const clients = this.rooms.get(roomId);
 		return clients ? clients.size : 0;
+	}
+
+	public getAllRoomClients() {
+		const roomClients: UpdatePayload[] = [];
+
+		for (const key of this.rooms.keys())
+			roomClients.push({
+				roomId: key,
+				currentUserCount: this.getRoomSize(key),
+			});
+
+		return roomClients;
 	}
 
 	public isUsernameUnique(username: string, roomId: string): boolean {

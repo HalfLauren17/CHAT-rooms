@@ -32,7 +32,7 @@ class RoomController {
 			const offset = (paginationParams.data.page - 1) * limit;
 			const search = paginationParams.data.search;
 
-			const rooms = await Room.findAndCountAll({
+			const { count, rows } = await Room.findAndCountAll({
 				where: {
 					isActive: true,
 					...(search ? { name: { [Op.iLike]: `%${search}%` } } : {}), //Busca textual
@@ -46,7 +46,11 @@ class RoomController {
 				offset,
 			});
 
-			return res.status(200).json({ total: rooms.count, rooms: rooms.rows});
+			rows.forEach((row) =>
+				row.setDataValue("currentUserCount", roomManager.getRoomSize(row.id))
+			);
+
+			return res.status(200).json({ total: count, rooms: rows });
 		} catch (error) {
 			logger.error(`Erro ao encontrar salas: ${error}`);
 			return res.status(500).json({ message: "Erro interno" });
@@ -77,6 +81,8 @@ class RoomController {
 					.status(404)
 					.json({ message: "Nenhuma sala foi encontrada para o id fornecido." });
 			}
+
+			room.setDataValue("currentUserCount", roomManager.getRoomSize(room.id));
 
 			return res.status(200).json({ room });
 		} catch (error) {
