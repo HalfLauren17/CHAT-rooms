@@ -32,12 +32,18 @@ const chatMessageSchema = z.object({
 	payload: chatPayloadSchema,
 });
 
-const userTypingSchema = z.object({
+const userTypingSchema = z.object(
+	{
 		type: z.literal("userTyping"),
 		payload: z.object({ isTyping: z.boolean() }),
 	},
 	"O payload da mensagem é obrigatório!"
 );
+
+const joinRoomSchema = z.object({
+	type: z.literal("joinRoom"),
+	token: z.jwt("Token inválido."),
+});
 
 const pingSchema = z.object({
 	type: z.literal("ping"),
@@ -45,7 +51,7 @@ const pingSchema = z.object({
 
 const incomingMessageSchema = z.discriminatedUnion(
 	"type",
-	[chatMessageSchema, userTypingSchema, pingSchema],
+	[joinRoomSchema, chatMessageSchema, userTypingSchema, pingSchema],
 	"Tipo da mensagem não identificado!"
 );
 

@@ -25,7 +25,7 @@ async function main() {
 			logger.info(`Servidor rodando na porta: ${port}.`);
 		});
 	} catch (error) {
-		logger.error(error);
+		logger.error("Erro ao iniciar o servidor.");
 
 		process.exit(1);
 	}

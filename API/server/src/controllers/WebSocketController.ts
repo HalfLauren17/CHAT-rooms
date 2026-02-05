@@ -1,20 +1,34 @@
 import Room from "../models/Room";
 import Message from "../models/Message";
 import incomingMessageSchema from "../schemas/incomingMessageSchema";
-import { WebSocket } from "ws";
-import { CustomWebSocket, TypingPayload, TypingResponse } from "../@types/types";
+import userInfoSchema from "../schemas/userInfoSchema";
+import jwt, { JsonWebTokenError, TokenExpiredError } from "jsonwebtoken";
+import env from "../schemas/envSchema";
+import { WebSocket, WebSocketServer } from "ws";
+import { CustomWebSocket } from "../@types/types";
 import { roomManager } from "../websocket/RoomManager";
-import { IncomingMessage, ChatPayload, SuccessResponse } from "../@types/types";
+import {
+	IncomingMessage,
+	UpdateLobbyResponse,
+	TypingPayload,
+	TypingResponse,
+	ChatPayload,
+	MessageResponse,
+	UserInfo,
+} from "../@types/types";
 import { logger } from "../config/logger";
 
 const roomDestructionTimers = new Map<string, NodeJS.Timeout>();
 
 class WebSocketController {
 	private ws: CustomWebSocket;
-	private heartbeatInterval!: NodeJS.Timeout;
+	private wss: WebSocketServer;
+	private heartbeatInterval?: NodeJS.Timeout;
+	private sessionTimer?: NodeJS.Timeout;
 
-	constructor(ws: CustomWebSocket) {
+	constructor(ws: CustomWebSocket, wss: WebSocketServer) {
 		this.ws = ws;
+		this.wss = wss;
 		this.setupHeartbeat();
 	}
 
@@ -31,47 +45,123 @@ class WebSocketController {
 			this.ws.isAlive = false;
 			this.ws.ping();
 		}, 30000);
-
-		this.ws.on("close", () => clearInterval(this.heartbeatInterval));
 	}
 
-	public handleConnection() {
-		const roomId = this.ws.roomId!;
-		const username = this.ws.username!;
-		const permission = this.ws.permission!;
-		logger.info(
-			`Cliente: ${username} conectado na sala ${
-				permission === "privateAccess" ? "privada" : "pública"
-			} de id: ${roomId}`
-		);
+	public joinLobby() {
+		this.sendInitialLobbyState();
+	}
 
-		//Inserir na sala
-		roomManager.joinRoom(roomId, this.ws);
+	private async joinRoom(token: string) {
+		try {
+			//token validations
+			const decoded = jwt.verify(token, env.JWT_SECRET) as UserInfo & { exp?: number };
 
-		//Cancelar desligamento da sala
-		if (roomDestructionTimers.has(roomId)) {
-			clearTimeout(roomDestructionTimers.get(roomId));
-			roomDestructionTimers.delete(roomId);
+			const result = userInfoSchema.safeParse(decoded);
+
+			if (!result.success) {
+				this.sendStatus(`Informações inválidas: ${result.error.issues[0]!.message}`, 422);
+				return;
+			}
+
+			const roomId = (this.ws.roomId = decoded.roomId);
+			const username = (this.ws.username = decoded.username);
+			const permission = (this.ws.permission = decoded.permission);
+
+			const room = await Room.findOne({
+				where: { id: roomId },
+				attributes: ["capacity", "isActive"],
+			});
+
+			//room validation
+			if (!room) {
+				this.sendStatus("Sala não encontrada.", 404);
+				return;
+			}
+
+			if (!room.isActive) {
+				this.sendStatus("Sala indisponível.", 410);
+				return;
+			}
+
+			//Cliente validations
+			const clientsNumber = roomManager.getRoomSize(roomId);
+
+			if (clientsNumber >= room.capacity) {
+				this.sendStatus("Sala cheia.", 503);
+				return;
+			}
+
+			const isNameUnique = roomManager.isUsernameUnique(username, roomId);
+
+			if (!isNameUnique) {
+				this.sendStatus("Nome de usuário já existe na sala.", 409);
+				return;
+			}
+
+			logger.info(
+				`Cliente: ${username} conectado na sala ${
+					permission === "privateAccess" ? "privada" : "pública"
+				} de id: ${roomId}`
+			);
+
+			//Inserir na sala
+			roomManager.joinRoom(roomId, this.ws);
+			this.sendLobbyUpdate();
+			this.sendStatus("Cliente conectado com êxito.", 200);
+
+			//Definir tempo da sessão
+			if (decoded.exp) {
+				const currentTime = Math.floor(Date.now() / 1000);
+				const timeUntilExpiration = decoded.exp - currentTime;
+
+				if (timeUntilExpiration > 0) {
+					this.sessionTimer = setTimeout(() => {
+						this.sendStatus("Sessão expirada.", 401);
+						this.ws.close();
+					}, timeUntilExpiration * 1000);
+				} else {
+					throw new TokenExpiredError("Token expirado.", new Date());
+				}
+			}
+
+			//Cancelar desligamento da sala
+			if (roomDestructionTimers.has(roomId)) {
+				clearTimeout(roomDestructionTimers.get(roomId));
+				roomDestructionTimers.delete(roomId);
+			}
+		} catch (err) {
+			if (err instanceof TokenExpiredError || err instanceof JsonWebTokenError) {
+				this.sendStatus("Token inválido.", 401);
+			} else {
+				logger.error(`Erro ao fazer upgrade: ${err}`);
+				this.sendStatus("Erro ao fazer upgrade", 500);
+			}
+			return;
 		}
 	}
 
 	public handleDisconnect() {
-		const roomId = this.ws.roomId!;
+		const roomId = this.ws.roomId;
 
-		roomManager.leaveRoom(roomId, this.ws);
+		if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
+		if (this.sessionTimer) clearTimeout(this.sessionTimer);
+		if (roomId) {
+			roomManager.leaveRoom(roomId, this.ws);
+			this.sendLobbyUpdate();
 
-		//Iniciar desligamento da sala
-		const usersCount = roomManager.getClientsbyRoom(roomId)?.size || 0;
+			//Iniciar desligamento da sala
+			const usersCount = roomManager.getClientsbyRoom(roomId)?.size || 0;
 
-		if (usersCount === 0) {
-			logger.info(`Sala '${roomId}' vazia!`);
-			const timer = setTimeout(async () => {
-				await Room.update({ isActive: false }, { where: { id: roomId } });
-				roomDestructionTimers.delete(roomId);
-				logger.info(`Sala '${roomId}' desativada.`);
-			}, 1000 * 60 * 1); // 1 min
+			if (usersCount === 0) {
+				logger.info(`Sala '${roomId}' vazia!`);
+				const timer = setTimeout(async () => {
+					await Room.update({ isActive: false }, { where: { id: roomId } });
+					roomDestructionTimers.delete(roomId);
+					logger.info(`Sala '${roomId}' desativada.`);
+				}, 1000 * 60 * 1); // 1 min
 
-			roomDestructionTimers.set(roomId, timer);
+				roomDestructionTimers.set(roomId, timer);
+			}
 		}
 	}
 
@@ -81,13 +171,16 @@ class WebSocketController {
 			const result = incomingMessageSchema.safeParse(JSON.parse(rawMessage.toString()));
 
 			if (!result.success) {
-				this.sendError(`Formato inválido: ${result.error.issues[0]!.message}`);
+				this.sendStatus(`Formato inválido: ${result.error.issues[0]!.message}`, 400);
 				return;
 			}
 
 			const message = result.data as IncomingMessage;
 
 			switch (message.type) {
+				case "joinRoom":
+					this.joinRoom(message.token);
+					break;
 				case "chatMessage":
 					await this.processChatMessage(message.payload);
 					break;
@@ -98,44 +191,59 @@ class WebSocketController {
 					this.ws.send(JSON.stringify({ type: "pong" }));
 					break;
 				default:
-					this.sendError("O tipo da mensagem é desconhecido.");
+					this.sendStatus("O tipo da mensagem é desconhecido.", 422);
 			}
 		} catch (err) {
 			logger.error(`Erro ao processar mensagem: ${err}`);
-			this.sendError("Formato de mensagem inválido!");
+			this.sendStatus("Erro ao processar mensagem", 500);
 		}
 	}
 
 	private async processChatMessage(payload: ChatPayload) {
-		const roomId = this.ws.roomId!;
-		const username = this.ws.username!;
+		const roomId = this.ws.roomId;
+		const username = this.ws.username;
 
-		const type = payload.type!;
-
-		if (!(payload.content || payload.fileUrl)) {
-			this.sendError("Mensagem vazia!");
+		if (!(roomId && username)) {
+			this.sendStatus("Cliente não autenticado.", 401);
 			return;
 		}
 
-		const newMessage = await Message.create({
-			roomId,
-			username,
-			content: payload.content || null,
-			fileUrl: payload.fileUrl || null,
-			type,
-		});
+		try {
+			const type = payload.type;
 
-		const response: SuccessResponse = {
-			type: "newMessage",
-			message: newMessage,
-		};
+			if (!(payload.content || payload.fileUrl)) {
+				this.sendStatus("Mensagem vazia!", 400);
+				return;
+			}
 
-		this.sendToRoom(roomId, response);
+			const newMessage = await Message.create({
+				roomId,
+				username,
+				content: payload.content || null,
+				fileUrl: payload.fileUrl || null,
+				type,
+			});
+
+			const response: MessageResponse = {
+				type: "newMessage",
+				message: newMessage,
+			};
+
+			this.sendToRoom(roomId, response);
+		} catch (err) {
+			logger.error(`Erro ao enviar mensagem: ${err}`);
+			this.sendStatus("Erro ao enviar mensagem", 500);
+		}
 	}
 
 	private processUserTyping(payload: TypingPayload) {
-		const roomId = this.ws.roomId!;
-		const username = this.ws.username!;
+		const roomId = this.ws.roomId;
+		const username = this.ws.username;
+
+		if (!(roomId && username)) {
+			this.sendStatus("Usuário não autenticado.", 401);
+			return;
+		}
 
 		const response: TypingResponse = {
 			type: "userTyping",
@@ -150,7 +258,7 @@ class WebSocketController {
 
 	private sendToRoom(
 		roomId: string,
-		response: SuccessResponse | TypingResponse,
+		response: MessageResponse | TypingResponse,
 		excludedClient?: CustomWebSocket
 	) {
 		const stringMsg = JSON.stringify(response);
@@ -168,8 +276,36 @@ class WebSocketController {
 		});
 	}
 
-	private sendError(message: string) {
-		this.ws.send(JSON.stringify({ type: "error", message }));
+	private getLobbyUpdate() {
+		const payload = roomManager.getAllRoomClients();
+
+		const lobbyUpdate = {
+			type: "updateLobby",
+			payload,
+		} as UpdateLobbyResponse;
+
+		return lobbyUpdate;
+	}
+
+	private sendLobbyUpdate() {
+		const lobbyUpdate = this.getLobbyUpdate();
+
+		this.wss.clients.forEach((client: CustomWebSocket) => {
+			//So envia pra quem nao esta em nenhuma sala
+			if (client.readyState === WebSocket.OPEN && !client.roomId)
+				client.send(JSON.stringify(lobbyUpdate));
+		});
+	}
+
+	private sendInitialLobbyState() {
+		const lobbyUpdate = this.getLobbyUpdate();
+		this.ws.send(JSON.stringify(lobbyUpdate));
+	}
+
+	private sendStatus(message: string, code: number) {
+		this.ws.send(
+			JSON.stringify({ type: code >= 400 ? "error" : "success", code, message })
+		);
 	}
 }
 
