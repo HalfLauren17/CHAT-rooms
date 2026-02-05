@@ -1,4 +1,5 @@
 import api from "../../services/api";
+import { env } from "../../types/schemas/envSchema";
 
 //Layouts
 import Paginationbar from "../layouts/Paginationbar";
@@ -6,10 +7,10 @@ import Searchbar from "../layouts/Searchbar";
 import Roomcard from "../layouts/Roomcard";
 
 //hooks
-import { useState, useEffect, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent, useMemo } from "react";
 import { useResponsiveLimit } from "../../hooks/useResponsiveLimit";
-import { useSearchParams } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { useSearchParams, Link } from "react-router-dom";
+import { useChatSocket } from "../../hooks/useChatSocket";
 
 //helpers
 import { type RoomAttributes } from "../../types/types";
@@ -17,10 +18,14 @@ import { toast } from "sonner";
 import inRange from "../../utils/inRange";
 
 function Lobby() {
+	const [searchParams, setSearchParams] = useSearchParams({});
+
+	//Socket
+	const { isConnected, lobbyStatus } = useChatSocket(env.VITE_WS_URL);
+
+	//Salas
 	const [rooms, setRooms] = useState<RoomAttributes[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [searchParams, setSearchParams] = useSearchParams({});
-	const navigate = useNavigate();
 
 	//Pesquisa
 	const searchTerm = searchParams.get("search");
@@ -34,6 +39,18 @@ function Lobby() {
 	useEffect(() => {
 		fetchRooms();
 	}, [searchTerm, page, limit]);
+
+	const currentUsersMap = useMemo(() => {
+		const map: Record<string, number> = {};
+
+		if (lobbyStatus && lobbyStatus.length > 0) {
+			lobbyStatus.forEach((roomStatus) => {
+				map[roomStatus.roomId] = roomStatus.currentUserCount;
+			});
+		}
+
+		return map;
+	}, [lobbyStatus]);
 
 	async function fetchRooms() {
 		setLoading(true);
@@ -55,6 +72,14 @@ function Lobby() {
 		}
 	}
 
+	function getLiveUserCount(room: RoomAttributes) {
+		if(currentUsersMap[room.id] !== undefined)
+			return currentUsersMap[room.id];
+		if(isConnected && Array.isArray(lobbyStatus))
+			return 0;
+		return room.currentUserCount;
+	}
+
 	function cleanSearch() {
 		if (searchTerm && rooms.length === 0) setSearchParams({});
 		setSearch("");
@@ -69,11 +94,19 @@ function Lobby() {
 		<div className="min-h-screen bg-light-gray p-4 md:p-8">
 			<div className="max-w-6xl mx-auto space-y-8">
 				{/*Cabeçalho*/}
-				<div className="flex flex-col md:flex-row justify-between items-center gap-4">
-					<div onClick={() => navigate("/rooms")}>
-						<h1 className="text-2xl my-2 font-bold bg-linear-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent hover:cursor-pointer">
-							Lobby
-						</h1>
+				<div className="flex my-6 text-2xl font-bold flex-col md:flex-row justify-between items-center gap-4">
+					<div className="flex items-center gap-2">
+						<span
+							title={isConnected ? "Você está conectado." : "Desconectado do servidor."}
+							className={`w-2 h-2 rounded-full ring-2 ring-neutral-700/20 hover:cursor-help ${
+								isConnected ? "bg-secondary" : "bg-red-500"
+							}`}
+						></span>
+						<Link to="/rooms">
+							<h1 className="bg-linear-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent hover:cursor-pointer">
+								Lobby
+							</h1>
+						</Link>
 					</div>
 				</div>
 
@@ -88,14 +121,15 @@ function Lobby() {
 				{/*Rederização das salas*/}
 				{loading ? (
 					<div className="text-xl text-center py-20 text-primary">
-						Carregando salas<span className=" after:animate-loading after:content-['']"></span>
+						Carregando salas
+						<span className=" after:animate-loading after:content-['']"></span>
 					</div>
 				) : rooms.length > 0 ? (
 					<>
 						<div className="grid grid-cols-1 rounded-xl p-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
-							{rooms.map((room) => (
-								<Roomcard {...room} />
-							))}
+							{rooms.map((room) => {
+								return <Roomcard {...room} currentUserCount={getLiveUserCount(room)}/>;
+							})}
 						</div>
 
 						{/*Barra de paginação*/}

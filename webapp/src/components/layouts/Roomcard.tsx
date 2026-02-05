@@ -1,9 +1,7 @@
 import { Lock, Unlock, Users } from "lucide-react";
 import { type RoomAttributes } from "../../types/types";
 
-interface RoomcardProps extends Omit<RoomAttributes, "updatedAt"> {
-	userCount?: number;
-}
+interface RoomcardProps extends Omit<RoomAttributes, "updatedAt"> {}
 
 function Roomcard({
 	id,
@@ -11,7 +9,7 @@ function Roomcard({
 	capacity,
 	createdAt,
 	hasPassword,
-	userCount,
+	currentUserCount,
 }: RoomcardProps) {
 	return (
 		<div
@@ -33,13 +31,15 @@ function Roomcard({
 				</div>
 			</div>
 
-			<h3 title="Nome da sala" className="text-xl font-bold mb-1 truncate">{name}</h3>
+			<h3 title={name} className="text-xl font-bold mb-1 truncate">
+				{name}
+			</h3>
 
 			<div className="flex items-center gap-4 text-neutral-700 text-sm">
 				<div className="flex items-center gap-2">
 					<Users size={18} />
 					<span title="Usuários ativos">
-						{userCount || "?"} / {capacity}
+						{currentUserCount} / {capacity}
 					</span>
 					<span className="w-1 h-1 bg-gray-600 rounded-full"></span>
 					<span title="Data de criação">{new Date(createdAt!).toLocaleDateString()}</span>

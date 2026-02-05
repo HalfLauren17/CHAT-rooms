@@ -8,23 +8,26 @@ export interface RoomAttributes {
 	createdAt?: Date;
 	updatedAt?: Date;
 	hasPassword: boolean;
+	currentUserCount: number;
 }
 
 //Interfaces de paginação
-interface PaginationProps {
+export interface PaginationProps {
 	currentPage: number;
 	totalPages: number;
 	onPageChange: (page: number) => void;
 }
 
-interface UsePaginationProps extends Omit<PaginationProps, "onPageChange">  {
-	siblingCount?: number;
-}
-
 //Interface de pesquisa 
-interface SearchProps {
+export interface SearchProps {
 	onSubmitSearch: (e: FormEvent) => void;
 	onSearchChange: (search: string) => void;
 	onSearchClean: () => void;
 	searchString: string;
+}
+
+//Lobby status
+export interface RoomStatus {
+	roomId: string;
+	currentUserCount: number;
 }
