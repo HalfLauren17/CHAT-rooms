@@ -11,6 +11,9 @@ import Navbar from "./components/layouts/Navbar";
 import Footer from "./components/layouts/Footer";
 import { Toaster } from "sonner";
 
+//Context
+import { UserProvider } from "./context/UserContext";
+
 function App() {
 	//Validação das variaveis de ambiente
 	if (!envResult.success) {
@@ -27,12 +30,14 @@ function App() {
 	return (
 		<BrowserRouter>
 			<Navbar />
-			<Toaster richColors position="bottom-right"/>
-			<Routes>
-				<Route path="/rooms" element={<Lobby />}></Route>
-				<Route path="/" element={<Home />}></Route>
-				<Route path="*" element={<NotFound />}></Route>
-			</Routes>
+			<Toaster richColors position="bottom-right" />
+			<UserProvider>
+				<Routes>
+					<Route path="/rooms" element={<Lobby />}></Route>
+					<Route path="/" element={<Home />}></Route>
+					<Route path="*" element={<NotFound />}></Route>
+				</Routes>
+			</UserProvider>
 			<Footer />
 		</BrowserRouter>
 	);

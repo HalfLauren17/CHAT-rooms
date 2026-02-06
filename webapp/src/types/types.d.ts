@@ -31,3 +31,9 @@ export interface RoomStatus {
 	roomId: string;
 	currentUserCount: number;
 }
+
+//Interface user
+export interface UserContextData {
+	username: string;
+	setUsername: (name: string) => void; 
+}
