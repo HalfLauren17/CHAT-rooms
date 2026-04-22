@@ -15,4 +15,7 @@ export const roomCreationSchema = z.object({
 		.int("A capacidade deve ser um número inteiro!")
 		.min(2, "A capacidade mínima da sala é 2!"),
 	password: z.union([z.string(), z.null()], "A senha deve ser uma string!").optional(),
+	description: z
+		.union([z.string(), z.null()], "A descrição deve ser uma string!")
+		.optional(),
 });

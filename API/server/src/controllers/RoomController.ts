@@ -172,13 +172,14 @@ class RoomController {
 		}
 
 		//Criação de sala
-		const { name, username, capacity, password } = result.data;
+		const { name, username, capacity, password, description } = result.data;
 
 		try {
 			const nRoom = await Room.create({
 				name,
 				capacity,
 				password: password || null,
+				description: description || null,
 			});
 
 			//Criação do token
@@ -197,6 +198,7 @@ class RoomController {
 					room: {
 						id: nRoom.id,
 						name: nRoom.name,
+						description: nRoom.description,
 						capacity: nRoom.capacity,
 					},
 				},

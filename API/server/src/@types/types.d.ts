@@ -17,6 +17,7 @@ export interface RoomAttributes {
 	name: string;
 	isActive: boolean;
 	password?: string | null;
+	description?: string | null;
 	capacity: number;
 	createdAt?: Date;
 	updatedAt?: Date;

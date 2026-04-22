@@ -16,12 +16,14 @@ async function dbSeed() {
 
     const salaGeral = await Room.create({
       name: "Lounge Geral",
+      description: "Sala para jogar conversa fora.",
       capacity: 50,
       isActive: true,
     });
 
     const salaFutebol = await Room.create({
       name: "Futebol & Resenha",
+      description: "Mais futebol do que resenha.",
       capacity: 20,
       isActive: true,
     });
@@ -29,6 +31,7 @@ async function dbSeed() {
     // Sala Privada
     const salaVip = await Room.create({
       name: "Área VIP",
+      description: "😎",
       capacity: 5,
       isActive: true,
       password: "123",
@@ -37,6 +40,7 @@ async function dbSeed() {
     // Sala Inativa
     const salaInativa = await Room.create({
       name: "Desativada",
+      description: "Não era pra você ver isso.",
       capacity: 2,
       isActive: false,
       password: "1234",

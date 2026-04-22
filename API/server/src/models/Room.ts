@@ -52,6 +52,10 @@ class Room
 	@Column(DataType.STRING)
 	declare password?: string | null;
 
+	@AllowNull(true)
+	@Column(DataType.TEXT)
+	declare description?: string | null;
+
 	@AllowNull(false)
 	@Min(2)
 	@Default(5)
