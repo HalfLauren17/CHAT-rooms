@@ -5,6 +5,7 @@ import { env } from "../../types/schemas/envSchema";
 import Paginationbar from "../layouts/Paginationbar";
 import Searchbar from "../layouts/Searchbar";
 import Roomcard from "../layouts/Roomcard";
+import ConfirmationModal from "../layouts/ConfirmationModal";
 
 //hooks
 import { useState, useEffect, type FormEvent, useMemo } from "react";
@@ -18,16 +19,19 @@ import { toast } from "sonner";
 import inRange from "../../utils/inRange";
 
 function Lobby() {
-	const [searchParams, setSearchParams] = useSearchParams({});
-
 	//Socket
 	const { isConnected, lobbyStatus } = useChatSocket(env.VITE_WS_URL);
 
 	//Salas
 	const [rooms, setRooms] = useState<RoomAttributes[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [isModalOpen, setIsModalOpen] = useState(false);
+	const [selectedRoomAttrs, setSelectedRoomAttrs] = useState<
+		Pick<RoomAttributes, "name" | "description">
+	>({ name: "Undefined" });
 
 	//Pesquisa
+	const [searchParams, setSearchParams] = useSearchParams({});
 	const searchTerm = searchParams.get("search");
 	const [search, setSearch] = useState(searchTerm || "");
 
@@ -73,10 +77,8 @@ function Lobby() {
 	}
 
 	function getLiveUserCount(room: RoomAttributes) {
-		if(currentUsersMap[room.id] !== undefined)
-			return currentUsersMap[room.id];
-		if(isConnected && Array.isArray(lobbyStatus))
-			return 0;
+		if (currentUsersMap[room.id] !== undefined) return currentUsersMap[room.id];
+		if (isConnected && Array.isArray(lobbyStatus)) return 0;
 		return room.currentUserCount;
 	}
 
@@ -103,7 +105,7 @@ function Lobby() {
 							}`}
 						></span>
 						<Link to="/rooms">
-							<h1 className="bg-linear-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent hover:cursor-pointer">
+							<h1 className="x bg-linear-to-r from-blue-400 to-purple-500 bg-clip-text text-transparent hover:cursor-pointer">
 								Lobby
 							</h1>
 						</Link>
@@ -128,7 +130,16 @@ function Lobby() {
 					<>
 						<div className="grid grid-cols-1 rounded-xl p-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
 							{rooms.map((room) => {
-								return <Roomcard {...room} currentUserCount={getLiveUserCount(room)}/>;
+								return (
+									<Roomcard
+										{...room}
+										currentUserCount={getLiveUserCount(room)}
+										handleOnClick={(roomAttrs) => {
+											setSelectedRoomAttrs(roomAttrs);
+											setIsModalOpen(true);
+										}}
+									/>
+								);
 							})}
 						</div>
 
@@ -149,6 +160,12 @@ function Lobby() {
 				) : (
 					<p>Não há salas disponíveis no momento.</p>
 				)}
+
+				<ConfirmationModal
+					isOpen={isModalOpen}
+					onClose={() => setIsModalOpen(false)}
+					roomAttributes={selectedRoomAttrs}
+				/>
 			</div>
 		</div>
 	);

@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 export interface RoomAttributes {
 	id: string;
 	name: string;
+	description?: string;
 	capacity: number;
 	createdAt?: Date;
 	updatedAt?: Date;
