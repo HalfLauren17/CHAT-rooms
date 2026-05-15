@@ -12,6 +12,19 @@ export interface RoomAttributes {
 	currentUserCount: number;
 }
 
+//Interfaces Message e MessageType
+export type MessageType = "text" | "image" | "gif";
+
+export interface MessageAttributes {
+	id: string;
+	roomId: string;
+	username: string;
+	content?: string | null;
+	fileUrl?: string | null;
+	type: MessageType;
+	createdAt?: Date;
+}
+
 //Interfaces de paginação
 export interface PaginationProps {
 	currentPage: number;
@@ -19,7 +32,7 @@ export interface PaginationProps {
 	onPageChange: (page: number) => void;
 }
 
-//Interface de pesquisa 
+//Interface de pesquisa
 export interface SearchProps {
 	onSubmitSearch: (e: FormEvent) => void;
 	onSearchChange: (search: string) => void;
@@ -36,5 +49,66 @@ export interface RoomStatus {
 //Interface user
 export interface UserContextData {
 	username: string;
-	setUsername: (name: string) => void; 
+	setUsername: (name: string) => void;
 }
+
+
+//Payloads de mensagem
+export interface ChatPayload {
+	content: string | null | undefined;
+	fileUrl: string | null | undefined;
+	type: MessageType;
+}
+
+export interface TypingPayload {
+	isTyping: boolean;
+}
+
+export interface UpdatePayload {
+	roomId: string;
+	currentUserCount: number;
+}
+
+export type IncomingMessage =
+	| { type: "joinRoom"; token: string }
+	| {
+			type: "chatMessage";
+			payload: ChatPayload;
+	  }
+	| { type: "userTyping"; payload: TypingPayload }
+	| { type: "ping"; payload?: never };
+
+export type ChatMessage = Extract<IncomingMessage, { type: "chatMessage" }>;
+export type IsTypingMessage = Extract<IncomingMessage, { type: "userTyping" }>;
+
+//Respostas
+export interface MessageResponse {
+	type: "newMessage";
+	message: MessageAttributes;
+}
+
+export interface TypingResponse {
+	type: "userTypingResponse";
+	payload: {
+		username: string;
+		isTyping: boolean;
+	};
+}
+
+export interface UpdateLobbyResponse {
+	type: "updateLobby";
+	payload: UpdatePayload[];
+}
+
+export interface StatusResponse {
+	type: "success" | "error";
+	code: number;
+	message: string;
+}
+
+export type WSMessage =
+	| IncomingMessage
+	| MessageResponse
+	| TypingResponse
+	| UpdateLobbyResponse
+	| StatusResponse;

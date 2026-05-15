@@ -2,7 +2,7 @@ import { Lock, Unlock, Users } from "lucide-react";
 import { type RoomAttributes } from "../../types/types";
 
 interface RoomcardProps extends Omit<RoomAttributes, "updatedAt"> {
-	handleOnClick: (roomAttributes: Pick<RoomAttributes, "name" | "description">) => void;
+	handleOnClick: (roomAttributes: Pick<RoomAttributes, "id" | "name" | "description" | "hasPassword">) => void;
 }
 
 function Roomcard({
@@ -18,7 +18,7 @@ function Roomcard({
 	return (
 		<button
 			key={id}
-			onClick={() => handleOnClick({ name, description })}
+			onClick={() => handleOnClick({ id, name, description, hasPassword})}
 			className="bg-cyan-50/20 rounded-xl p-6 border border-neutral-600 shadow-md shadow-neutral-600/20 text-left hover:border-secondary hover:cursor-pointer hover:shadow-lg hover:shadow-secondary/20 ease-in-out hover:-translate-y-1 hover:scale-110 transition duration-300 group"
 		>
 			<div className="flex justify-between items-start mb-4">

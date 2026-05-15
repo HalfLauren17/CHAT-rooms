@@ -94,7 +94,7 @@ export interface MessageResponse {
 }
 
 export interface TypingResponse {
-	type: "userTyping";
+	type: "userTypingResponse";
 	payload: {
 		username: string;
 		isTyping: boolean;

@@ -4,6 +4,7 @@ import { BrowserRouter, Routes, Route } from "react-router";
 //Pages
 import Home from "./components/pages/Home";
 import Lobby from "./components/pages/Lobby";
+import ChatRoom from "./components/pages/ChatRoom";
 import NotFound from "./components/pages/NotFound";
 
 //Layouts
@@ -34,6 +35,7 @@ function App() {
 			<UserProvider>
 				<Routes>
 					<Route path="/rooms" element={<Lobby />}></Route>
+					<Route path="/rooms/:roomId" element={<ChatRoom />}></Route>
 					<Route path="/" element={<Home />}></Route>
 					<Route path="*" element={<NotFound />}></Route>
 				</Routes>

@@ -116,8 +116,8 @@ class WebSocketController {
 
 				if (timeUntilExpiration > 0) {
 					this.sessionTimer = setTimeout(() => {
-						this.sendStatus("Sessão expirada.", 401);
-						this.ws.close();
+						this.sendStatus("Sessão expirada.", 401);	
+						this.ws.close(4001);
 					}, timeUntilExpiration * 1000);
 				} else {
 					throw new TokenExpiredError("Token expirado.", new Date());
@@ -158,7 +158,7 @@ class WebSocketController {
 					await Room.update({ isActive: false }, { where: { id: roomId } });
 					roomDestructionTimers.delete(roomId);
 					logger.info(`Sala '${roomId}' desativada.`);
-				}, 1000 * 60 * 1); // 1 min
+				}, 1000 * 60 * 5); // 5 min
 
 				roomDestructionTimers.set(roomId, timer);
 			}
@@ -246,7 +246,7 @@ class WebSocketController {
 		}
 
 		const response: TypingResponse = {
-			type: "userTyping",
+			type: "userTypingResponse",
 			payload: {
 				username,
 				isTyping: payload.isTyping,
