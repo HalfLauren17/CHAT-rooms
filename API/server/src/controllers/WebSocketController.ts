@@ -9,7 +9,7 @@ import { CustomWebSocket } from "../@types/types";
 import { roomManager } from "../websocket/RoomManager";
 import {
 	IncomingMessage,
-	UpdateLobbyResponse,
+	UpdateRoomResponse,
 	TypingPayload,
 	TypingResponse,
 	ChatPayload,
@@ -19,6 +19,7 @@ import {
 import { logger } from "../config/logger";
 
 const roomDestructionTimers = new Map<string, NodeJS.Timeout>();
+const reconectionTimers = new Map<string, NodeJS.Timeout>();
 
 class WebSocketController {
 	private ws: CustomWebSocket;
@@ -63,9 +64,9 @@ class WebSocketController {
 				return;
 			}
 
-			const roomId = (this.ws.roomId = decoded.roomId);
-			const username = (this.ws.username = decoded.username);
-			const permission = (this.ws.permission = decoded.permission);
+			const roomId = decoded.roomId;
+			const username = decoded.username;
+			const permission = decoded.permission;
 
 			const room = await Room.findOne({
 				where: { id: roomId },
@@ -98,6 +99,10 @@ class WebSocketController {
 				return;
 			}
 
+			this.ws.roomId = roomId;
+			this.ws.username = username;  
+			this.ws.permission = permission; 
+
 			logger.info(
 				`Cliente: ${username} conectado na sala ${
 					permission === "privateAccess" ? "privada" : "pública"
@@ -107,6 +112,8 @@ class WebSocketController {
 			//Inserir na sala
 			roomManager.joinRoom(roomId, this.ws);
 			this.sendLobbyUpdate();
+			this.sendRoomUpdate();
+			
 			this.sendStatus("Cliente conectado com êxito.", 200);
 
 			//Definir tempo da sessão
@@ -116,8 +123,8 @@ class WebSocketController {
 
 				if (timeUntilExpiration > 0) {
 					this.sessionTimer = setTimeout(() => {
-						this.sendStatus("Sessão expirada.", 401);
-						this.ws.close();
+						this.sendStatus("Sessão expirada.", 401);	
+						this.ws.close(4001);
 					}, timeUntilExpiration * 1000);
 				} else {
 					throw new TokenExpiredError("Token expirado.", new Date());
@@ -142,12 +149,12 @@ class WebSocketController {
 
 	public handleDisconnect() {
 		const roomId = this.ws.roomId;
-
 		if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
 		if (this.sessionTimer) clearTimeout(this.sessionTimer);
 		if (roomId) {
 			roomManager.leaveRoom(roomId, this.ws);
 			this.sendLobbyUpdate();
+			this.sendRoomUpdate();
 
 			//Iniciar desligamento da sala
 			const usersCount = roomManager.getClientsbyRoom(roomId)?.size || 0;
@@ -158,7 +165,7 @@ class WebSocketController {
 					await Room.update({ isActive: false }, { where: { id: roomId } });
 					roomDestructionTimers.delete(roomId);
 					logger.info(`Sala '${roomId}' desativada.`);
-				}, 1000 * 60 * 1); // 1 min
+				}, 1000 * 60 * 30); // 30 min
 
 				roomDestructionTimers.set(roomId, timer);
 			}
@@ -246,7 +253,7 @@ class WebSocketController {
 		}
 
 		const response: TypingResponse = {
-			type: "userTyping",
+			type: "userTypingResponse",
 			payload: {
 				username,
 				isTyping: payload.isTyping,
@@ -258,7 +265,7 @@ class WebSocketController {
 
 	private sendToRoom(
 		roomId: string,
-		response: MessageResponse | TypingResponse,
+		response: MessageResponse | TypingResponse | UpdateRoomResponse,
 		excludedClient?: CustomWebSocket
 	) {
 		const stringMsg = JSON.stringify(response);
@@ -279,12 +286,23 @@ class WebSocketController {
 	private getLobbyUpdate() {
 		const payload = roomManager.getAllRoomClients();
 
-		const lobbyUpdate = {
+		const lobbyUpdate: UpdateRoomResponse = {
 			type: "updateLobby",
 			payload,
-		} as UpdateLobbyResponse;
+		};
 
-		return lobbyUpdate;
+		return lobbyUpdate as UpdateRoomResponse;
+	}
+
+	private getRoomUpdate() {
+		const payload = roomManager.getRoomClients(this.ws.roomId || "");
+
+		const roomUpdate: UpdateRoomResponse = {
+			type: "updateRoom",
+			payload,
+		};
+
+		return roomUpdate as UpdateRoomResponse;
 	}
 
 	private sendLobbyUpdate() {
@@ -300,6 +318,13 @@ class WebSocketController {
 	private sendInitialLobbyState() {
 		const lobbyUpdate = this.getLobbyUpdate();
 		this.ws.send(JSON.stringify(lobbyUpdate));
+	}
+
+	private sendRoomUpdate(){
+		const roomUpdate = this.ws.roomId? this.getRoomUpdate() : false;
+
+		if(roomUpdate)
+			this.sendToRoom(this.ws.roomId!, roomUpdate);
 	}
 
 	private sendStatus(message: string, code: number) {

@@ -76,6 +76,7 @@ export interface TypingPayload {
 export interface UpdatePayload {
 	roomId: string;
 	currentUserCount: number;
+	roomUsernames?: string[];
 }
 
 export type IncomingMessage =
@@ -94,14 +95,13 @@ export interface MessageResponse {
 }
 
 export interface TypingResponse {
-	type: "userTyping";
+	type: "userTypingResponse";
 	payload: {
 		username: string;
 		isTyping: boolean;
 	};
 }
 
-export interface UpdateLobbyResponse {
-	type: "updateLobby";
-	payload: UpdatePayload[];
-}
+export type UpdateRoomResponse =
+	| { type: "updateLobby"; payload: UpdatePayload[] }
+	| { type: "updateRoom"; payload: UpdatePayload };

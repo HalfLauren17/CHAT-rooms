@@ -38,30 +38,33 @@ class RoomManager {
 		return clients ? clients.size : 0;
 	}
 
-	public getAllRoomClients() {
-		const roomClients: UpdatePayload[] = [];
+	public getAllRoomClients(): UpdatePayload[] {
+		return Array.from(this.rooms.entries()).map(([roomId, clients]) => ({
+			roomId,
+			currentUserCount: clients.size
+		}));
+	}
 
-		for (const key of this.rooms.keys())
-			roomClients.push({
-				roomId: key,
-				currentUserCount: this.getRoomSize(key),
-			});
-
+	public getRoomClients(roomId: string) {
+		const roomClients: UpdatePayload = {
+			roomId,
+			currentUserCount: this.getRoomSize(roomId),
+			roomUsernames: this.getRoomUsernames(roomId),
+		};
 		return roomClients;
+	}
+
+	private getRoomUsernames(roomId: string) {
+		const clients = this.rooms.get(roomId);
+		if(!clients) return [];
+		return Array.from(clients).map(client => client.username || "");
 	}
 
 	public isUsernameUnique(username: string, roomId: string): boolean {
 		const clients = this.rooms.get(roomId);
+		if(!clients) return true;
 
-		if (clients) {
-			for (const client of clients) {
-				if (username === client.username) {
-					return false;
-				}
-			}
-		}
-
-		return true;
+		return !Array.from(clients).some(client => client.username === username);
 	}
 }
 
