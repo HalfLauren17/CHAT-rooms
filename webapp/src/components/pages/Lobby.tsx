@@ -27,8 +27,8 @@ function Lobby() {
 	const [loading, setLoading] = useState(true);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [selectedRoomAttrs, setSelectedRoomAttrs] = useState<
-		Pick<RoomAttributes, "name" | "description">
-	>({ name: "Undefined" });
+		Pick<RoomAttributes, "id" | "name" | "description" | "hasPassword">
+	>({id: "", name: "", description:"", hasPassword: true});
 
 	//Pesquisa
 	const [searchParams, setSearchParams] = useSearchParams({});
@@ -66,7 +66,6 @@ function Lobby() {
 					limit,
 				},
 			});
-			console.log(response);
 			setRooms(response.data.rooms);
 			setTotalPages(Math.ceil(response.data.total / (limit || 20)));
 		} catch (err) {

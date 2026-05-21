@@ -1,14 +1,31 @@
-import { AlignLeft, MessageCircle } from "lucide-react";
+//Componentes
 import Modal, { type ModalButton } from "./Modal";
+import { AlignLeft, MessageCircle, Lock } from "lucide-react";
+
+
+//helpers
+import { toast } from "sonner";
 import { type RoomAttributes } from "../../types/types";
+import { isAxiosError } from "axios";
+import api from "../../services/api";
+
+//hooks
+import { useUser } from "../../hooks/useUser";
+import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 
 interface ConfirmationModalProps {
 	isOpen: boolean;
 	onClose: () => void;
-	roomAttributes: Pick<RoomAttributes, "name" | "description">;
+	roomAttributes: Pick<RoomAttributes, "id" | "name" | "description" | "hasPassword">;
 }
 
 function ConfirmationModal({ isOpen, onClose, roomAttributes }: ConfirmationModalProps) {
+	const { username } = useUser();
+	const [password, setPassword] = useState<string>("");
+	const [isLoading, setIsLoading] = useState(false);
+	const navigate = useNavigate();
+
 	const roomInfoCard = (
 		<div className="flex flex-col p-5 gap-5 rounded-lg border border-neutral-600/20 shadow-md shadow-neutral-600/20 bg-white/50">
 			<div>
@@ -36,12 +53,63 @@ function ConfirmationModal({ isOpen, onClose, roomAttributes }: ConfirmationModa
 					)}
 				</p>
 			</div>
+
+			{roomAttributes.hasPassword && (
+				<>
+					<div className="h-px w-full bg-neutral-600 "></div>
+					<div>
+						<div className="mb-1 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-neutral-600">
+							<Lock size={14} />
+							<span>Senha</span>
+						</div>
+						<div className="flex items-center justify-center">
+							<input
+								className=" p-2 text-center rounded-md border border-primary"
+								type="password"
+								placeholder="Digite a senha da sala"
+								value={password}
+								onChange={(e) => setPassword(e.target.value)}
+							/>
+						</div>
+					</div>
+				</>
+			)}
 		</div>
 	);
 
+	async function handleJoin() {
+		setIsLoading(true);
+		try {
+			const response = await api.post(`/rooms/${roomAttributes.id}/join`, {
+				username,
+				password,
+			});
+
+			const token = response.data.token;
+
+			sessionStorage.setItem(`chat_token_${roomAttributes.id}`, token);
+
+			navigate(`/rooms/${roomAttributes.id}`, { state: { token } });
+		} catch (error) {
+			console.error("Erro ao entrar na sala: ", error);
+			if (isAxiosError(error)) {
+				toast.error(error.response?.data.message);
+			}
+		} finally {
+			setIsLoading(false);
+		}
+	}
+
 	const confirmButton: ModalButton = {
 		label: "Entrar na Sala",
-		onClick: () => {},
+		onClick: () => {
+			if (roomAttributes.hasPassword && !password!.trim()) {
+				toast.warning("Digite a senha.");
+				return;
+			}
+			handleJoin();
+		},
+		isLoading
 	};
 
 	return (

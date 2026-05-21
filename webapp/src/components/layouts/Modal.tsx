@@ -1,9 +1,10 @@
-import { X } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
 
 export interface ModalButton {
 	label: string;
 	onClick: () => void;
 	variant?: "primary" | "secondary";
+	isLoading?: boolean;
 }
 
 interface ModalProps {
@@ -52,13 +53,26 @@ function Modal({ isOpen, onClose, headerText, body, actions }: ModalProps) {
 								key={i}
 								onClick={btn.onClick}
 								type="button"
+								disabled={btn.isLoading}
 								className={
 									btn.variant === "secondary"
-										? "rounded-lg bg-neutral-300 px-5 py-2.5 text-sm font-medium text-neutral-600 hover:cursor-pointer hover:bg-neutral-700/50 transition-colors"
-										: "rounded-lg bg-primary px-6 py-2.5 text-sm uppercase font-medium text-white shadow-md hover:bg-primary-accent-300 hover:cursor-pointer hover:shadow-lg transition-all focus:outline-none focus:ring-2 focus:ring-secondary/50"
+										? `rounded-lg bg-neutral-300 px-5 py-2.5 text-sm font-medium text-neutral-600 transition-colors ${
+												btn.isLoading
+													? "opacity-70 cursor-not-allowed"
+													: "hover:cursor-pointer hover:bg-neutral-700/50"
+										  }`
+										: `rounded-lg bg-primary px-6 py-2.5 text-sm uppercase font-medium text-white shadow-md transition-all focus:outline-none focus:ring-2 focus:ring-secondary/50 ${
+												btn.isLoading
+													? "opacity-70 cursor-not-allowed"
+													: "hover:bg-primary-accent-300 hover:cursor-pointer hover:shadow-lg"
+										  }`
 								}
 							>
-								{btn.label}
+								{btn.isLoading ? (
+									<Loader2 size={18} className="animate-spin" />
+								) : (
+									btn.label
+								)}
 							</button>
 						))}
 					</div>
