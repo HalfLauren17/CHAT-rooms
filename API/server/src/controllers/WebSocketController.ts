@@ -141,7 +141,11 @@ class WebSocketController {
 
 				if (timeUntilExpiration > 0) {
 					this.sessionTimer = setTimeout(() => {
+<<<<<<< HEAD
 						this.sendStatus("Sessão expirada.", 401);
+=======
+						this.sendStatus("Sessão expirada.", 401);	
+>>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
 						this.ws.close(4001);
 					}, timeUntilExpiration * 1000);
 				} else {
@@ -178,8 +182,18 @@ class WebSocketController {
 
 			const userKey = `${roomId}:${userSignature}`;
 
+<<<<<<< HEAD
 			const disconnectTimer = setTimeout(() => {
 				logger.info(`Cliente: ${username} saiu da sala de id: ${roomId}`);
+=======
+			if (usersCount === 0) {
+				logger.info(`Sala '${roomId}' vazia!`);
+				const timer = setTimeout(async () => {
+					await Room.update({ isActive: false }, { where: { id: roomId } });
+					roomDestructionTimers.delete(roomId);
+					logger.info(`Sala '${roomId}' desativada.`);
+				}, 1000 * 60 * 5); // 5 min
+>>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
 
 				this.sendLobbyUpdate();
 				this.sendRoomUpdate();

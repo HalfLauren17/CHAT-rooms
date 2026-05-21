@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 //Componentes
 import { Virtuoso } from "react-virtuoso";
 
@@ -6,11 +7,25 @@ import type { MessageAttributes } from "../../types/types";
 import { env } from "../../types/schemas/envSchema";
 import api from "../../services/api";
 import { toast } from "sonner";
+=======
+import { env } from "../../types/schemas/envSchema";
+import api from "../../services/api";
+
+//Componentes
+import { Virtuoso } from "react-virtuoso";
+
+//types
+import type { MessageAttributes } from "../../types/types";
+>>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
 
 //hooks
 import { useState, useEffect, useCallback, forwardRef, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useChatSocket } from "../../hooks/useChatSocket";
+<<<<<<< HEAD
+=======
+import { toast } from "sonner";
+>>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
 
 function ChatRoom() {
 	const { roomId } = useParams<{ roomId: string }>();
@@ -144,7 +159,11 @@ function ChatRoom() {
 					initialTopMostItemIndex={messages.length - 1}
 					followOutput={"smooth"}
 					alignToBottom={true}
+<<<<<<< HEAD
 					itemContent={(_, msg) => {
+=======
+					itemContent={(index, msg) => {
+>>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
 						const randomColor =
 							"#" +
 							Math.floor(Math.random() * 16777215)

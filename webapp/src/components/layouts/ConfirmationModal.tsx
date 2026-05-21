@@ -1,4 +1,10 @@
+<<<<<<< HEAD
 //Componentes
+=======
+import api from "../../services/api";
+import { isAxiosError } from "axios";
+import { AlignLeft, MessageCircle, Lock } from "lucide-react";
+>>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
 import Modal, { type ModalButton } from "./Modal";
 import { AlignLeft, MessageCircle, Lock } from "lucide-react";
 
@@ -6,8 +12,12 @@ import { AlignLeft, MessageCircle, Lock } from "lucide-react";
 //helpers
 import { toast } from "sonner";
 import { type RoomAttributes } from "../../types/types";
+<<<<<<< HEAD
 import { isAxiosError } from "axios";
 import api from "../../services/api";
+=======
+import { toast } from "sonner";
+>>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
 
 //hooks
 import { useUser } from "../../hooks/useUser";
@@ -109,7 +119,10 @@ function ConfirmationModal({ isOpen, onClose, roomAttributes }: ConfirmationModa
 			}
 			handleJoin();
 		},
+<<<<<<< HEAD
 		isLoading
+=======
+>>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
 	};
 
 	return (
