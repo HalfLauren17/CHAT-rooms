@@ -19,7 +19,7 @@ import {
 import { logger } from "../config/logger";
 
 const roomDestructionTimers = new Map<string, NodeJS.Timeout>();
-const reconectionTimers = new Map<string, NodeJS.Timeout>();
+const disconnectionTimers = new Map<string, { timer: NodeJS.Timeout; username: string }>();
 
 class WebSocketController {
 	private ws: CustomWebSocket;
@@ -66,6 +66,7 @@ class WebSocketController {
 
 			const roomId = decoded.roomId;
 			const username = decoded.username;
+			const userSignature = token.slice(-20);
 			const permission = decoded.permission;
 
 			const room = await Room.findOne({
@@ -92,28 +93,45 @@ class WebSocketController {
 				return;
 			}
 
+			const userKey = `${roomId}:${userSignature}`;
 			const isNameUnique = roomManager.isUsernameUnique(username, roomId);
+			let isNameOwnerReconnecting = false;
 
-			if (!isNameUnique) {
+			for (const [key, ghostData] of disconnectionTimers.entries()) {
+				if (ghostData.username === username && key !== userKey) {
+					isNameOwnerReconnecting = true;
+					break;
+				}
+			}
+
+			if (!isNameUnique || isNameOwnerReconnecting) {
 				this.sendStatus("Nome de usuário já existe na sala.", 409);
 				return;
 			}
 
 			this.ws.roomId = roomId;
-			this.ws.username = username;  
-			this.ws.permission = permission; 
-
-			logger.info(
-				`Cliente: ${username} conectado na sala ${
-					permission === "privateAccess" ? "privada" : "pública"
-				} de id: ${roomId}`
-			);
+			this.ws.username = username;
+			this.ws.userSignature = userSignature;
+			this.ws.permission = permission;
 
 			//Inserir na sala
 			roomManager.joinRoom(roomId, this.ws);
-			this.sendLobbyUpdate();
-			this.sendRoomUpdate();
-			
+
+			if (disconnectionTimers.has(userKey)) {
+				clearTimeout(disconnectionTimers.get(userKey)!.timer);
+				disconnectionTimers.delete(userKey);
+				logger.info(`Cliente ${username} se reconectou na sala de id: ${roomId}`);
+			} else {
+				logger.info(
+					`Cliente: ${username} conectado na sala ${
+						permission === "privateAccess" ? "privada" : "pública"
+					} de id: ${roomId}`
+				);
+
+				this.sendLobbyUpdate();
+				this.sendRoomUpdate();
+			}
+
 			this.sendStatus("Cliente conectado com êxito.", 200);
 
 			//Definir tempo da sessão
@@ -123,7 +141,7 @@ class WebSocketController {
 
 				if (timeUntilExpiration > 0) {
 					this.sessionTimer = setTimeout(() => {
-						this.sendStatus("Sessão expirada.", 401);	
+						this.sendStatus("Sessão expirada.", 401);
 						this.ws.close(4001);
 					}, timeUntilExpiration * 1000);
 				} else {
@@ -149,26 +167,41 @@ class WebSocketController {
 
 	public handleDisconnect() {
 		const roomId = this.ws.roomId;
+		const username = this.ws.username;
+		const userSignature = this.ws.userSignature;
+
 		if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
 		if (this.sessionTimer) clearTimeout(this.sessionTimer);
-		if (roomId) {
+
+		if (roomId && username && userSignature) {
 			roomManager.leaveRoom(roomId, this.ws);
-			this.sendLobbyUpdate();
-			this.sendRoomUpdate();
 
-			//Iniciar desligamento da sala
-			const usersCount = roomManager.getClientsbyRoom(roomId)?.size || 0;
+			const userKey = `${roomId}:${userSignature}`;
 
-			if (usersCount === 0) {
-				logger.info(`Sala '${roomId}' vazia!`);
-				const timer = setTimeout(async () => {
-					await Room.update({ isActive: false }, { where: { id: roomId } });
-					roomDestructionTimers.delete(roomId);
-					logger.info(`Sala '${roomId}' desativada.`);
-				}, 1000 * 60 * 30); // 30 min
+			const disconnectTimer = setTimeout(() => {
+				logger.info(`Cliente: ${username} saiu da sala de id: ${roomId}`);
 
-				roomDestructionTimers.set(roomId, timer);
-			}
+				this.sendLobbyUpdate();
+				this.sendRoomUpdate();
+
+				disconnectionTimers.delete(userKey);
+
+				//Iniciar desligamento da sala
+				const usersCount = roomManager.getClientsbyRoom(roomId)?.size || 0;
+
+				if (usersCount === 0) {
+					logger.info(`Sala '${roomId}' vazia.`);
+					const destructionTimer = setTimeout(async () => {
+						await Room.update({ isActive: false }, { where: { id: roomId } });
+						roomDestructionTimers.delete(roomId);
+						logger.info(`Sala '${roomId}' desativada.`);
+					}, 1000 * 60 * 30); // 30 min
+
+					roomDestructionTimers.set(roomId, destructionTimer);
+				}
+			}, 8000);
+
+			disconnectionTimers.set(userKey, { timer: disconnectTimer, username });
 		}
 	}
 
@@ -320,11 +353,10 @@ class WebSocketController {
 		this.ws.send(JSON.stringify(lobbyUpdate));
 	}
 
-	private sendRoomUpdate(){
-		const roomUpdate = this.ws.roomId? this.getRoomUpdate() : false;
+	private sendRoomUpdate() {
+		const roomUpdate = this.ws.roomId ? this.getRoomUpdate() : false;
 
-		if(roomUpdate)
-			this.sendToRoom(this.ws.roomId!, roomUpdate);
+		if (roomUpdate) this.sendToRoom(this.ws.roomId!, roomUpdate);
 	}
 
 	private sendStatus(message: string, code: number) {

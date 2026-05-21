@@ -3,10 +3,6 @@ import { CustomWebSocket, UpdatePayload } from "../@types/types";
 class RoomManager {
 	private rooms = new Map<string, Set<CustomWebSocket>>();
 
-	constructor() {
-		this.rooms = new Map();
-	}
-
 	public joinRoom(roomId: string, ws: CustomWebSocket) {
 		if (!this.rooms.has(roomId)) {
 			//cria sala se não existe

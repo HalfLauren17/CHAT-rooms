@@ -7,6 +7,7 @@ import { WebSocket } from "ws";
 export interface CustomWebSocket extends WebSocket {
 	roomId?: string;
 	username?: string;
+	userSignature?: string;
 	permission?: string;
 	isAlive?: boolean;
 }
