@@ -19,6 +19,7 @@ export interface MessageAttributes {
 	id: string;
 	roomId: string;
 	username: string;
+	userSignature: string;
 	content?: string | null;
 	fileUrl?: string | null;
 	type: MessageType;
@@ -40,10 +41,13 @@ export interface SearchProps {
 	searchString: string;
 }
 
-//Lobby status
+//Lobby/Room status
+export type userSignature = string;
+export type username = string;
 export interface RoomStatus {
 	roomId: string;
 	currentUserCount: number;
+	roomUsers: Record<userSignature, username>;
 }
 
 //Interface user
@@ -51,7 +55,6 @@ export interface UserContextData {
 	username: string;
 	setUsername: (name: string) => void;
 }
-
 
 //Payloads de mensagem
 export interface ChatPayload {
@@ -62,11 +65,6 @@ export interface ChatPayload {
 
 export interface TypingPayload {
 	isTyping: boolean;
-}
-
-export interface UpdatePayload {
-	roomId: string;
-	currentUserCount: number;
 }
 
 export type IncomingMessage =
@@ -95,10 +93,9 @@ export interface TypingResponse {
 	};
 }
 
-export interface UpdateLobbyResponse {
-	type: "updateLobby";
-	payload: UpdatePayload[];
-}
+export type UpdateRoomResponse =
+	| { type: "updateLobby"; payload: RoomStatus[] }
+	| { type: "updateRoom"; payload: RoomStatus };
 
 export interface StatusResponse {
 	type: "success" | "error";
@@ -110,5 +107,5 @@ export type WSMessage =
 	| IncomingMessage
 	| MessageResponse
 	| TypingResponse
-	| UpdateLobbyResponse
+	| UpdateRoomResponse
 	| StatusResponse;

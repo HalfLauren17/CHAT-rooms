@@ -4,8 +4,8 @@ import { env } from "../../types/schemas/envSchema";
 //Layouts
 import Paginationbar from "../layouts/Paginationbar";
 import Searchbar from "../layouts/Searchbar";
-import Roomcard from "../layouts/Roomcard";
-import ConfirmationModal from "../layouts/ConfirmationModal";
+import Roomcard from "../Roomcard";
+import ConfirmationModal from "../ConfirmationModal";
 
 //hooks
 import { useState, useEffect, type FormEvent, useMemo } from "react";
@@ -28,7 +28,7 @@ function Lobby() {
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [selectedRoomAttrs, setSelectedRoomAttrs] = useState<
 		Pick<RoomAttributes, "id" | "name" | "description" | "hasPassword">
-	>({id: "", name: "", description:"", hasPassword: true});
+	>({ id: "", name: "", description: "", hasPassword: true });
 
 	//Pesquisa
 	const [searchParams, setSearchParams] = useSearchParams({});

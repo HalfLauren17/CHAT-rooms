@@ -1,31 +1,19 @@
-<<<<<<< HEAD
 //Componentes
 import { Virtuoso } from "react-virtuoso";
+import MessageBox from "../MessageBox";
+import MessageInput from "../MessageInput";
 
 //helpers
-import type { MessageAttributes } from "../../types/types";
+import type { MessageAttributes, userSignature, username } from "../../types/types";
 import { env } from "../../types/schemas/envSchema";
 import api from "../../services/api";
 import { toast } from "sonner";
-=======
-import { env } from "../../types/schemas/envSchema";
-import api from "../../services/api";
-
-//Componentes
-import { Virtuoso } from "react-virtuoso";
-
-//types
-import type { MessageAttributes } from "../../types/types";
->>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
 
 //hooks
-import { useState, useEffect, useCallback, forwardRef, useRef } from "react";
+import { useState, useEffect, useCallback, forwardRef, useRef, useMemo } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useChatSocket } from "../../hooks/useChatSocket";
-<<<<<<< HEAD
-=======
-import { toast } from "sonner";
->>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
+import { useUser } from "../../hooks/useUser";
 
 function ChatRoom() {
 	const { roomId } = useParams<{ roomId: string }>();
@@ -48,6 +36,7 @@ function ChatRoom() {
 	const {
 		isConnected,
 		messages,
+		roomStatus,
 		typingUsers,
 		sessionExpired,
 		joinRoom,
@@ -59,6 +48,29 @@ function ChatRoom() {
 	useEffect(() => {
 		if (!isConnected) hasJoinedRoom.current = false;
 	}, [isConnected, roomId]);
+
+	//Variaveis de usuario
+	const thisUsername = useUser().username;
+	const thisUserSignature = roomToken ? roomToken.slice(-20) : "";
+	const onlineUsers = roomStatus?.roomUsers || {};
+	const userColorMap: Record<userSignature, username> = {};
+
+	function getUserColor(userSignature: string) {
+		if (userColorMap[userSignature]) return userColorMap[userSignature];
+		const randomColor =
+			"#" +
+			Math.floor(Math.random() * 0xffffff)
+				.toString(16)
+				.padStart(6, "0");
+		userColorMap[userSignature] = randomColor;
+		return randomColor;
+	}
+
+	useEffect(() => {
+		Object.keys(userColorMap).forEach((userSignature) => {
+			if (!(userSignature in onlineUsers)) delete userColorMap[userSignature];
+		});
+	}, [onlineUsers]);
 
 	const loadChatHistory = useCallback(
 		async (oldestMsg?: { id?: string; createdAt?: Date }, tokenOverride?: string) => {
@@ -122,20 +134,42 @@ function ChatRoom() {
 		loadChatHistory(undefined, roomToken);
 	}, [isConnected, sessionExpired, roomId, roomToken, joinRoom, navigate]);
 
+	const [background, setBackground] = useState({
+		type: "image",
+		value: "https://www.transparenttextures.com/patterns/cubes.png",
+		opacity: 1,
+	});
+
 	return (
-		<div className="flex h-screen bg-neutral-200">
-			<div className="flex-1 w-full h-full overflow-hidden p-2">
+		<div className="flex flex-col h-screen bg-neutral-800">
+			<div className="flex-1 w-full h-full overflow-hidden relative p-2">
+				{/*BackGround*/}
+				{background.type === "image" ? (
+					<div
+						className="absolute inset-0 pointer-events-none select-none bg-repeat"
+						style={{
+							backgroundImage: `url(${background.value})`,
+							opacity: background.opacity,
+						}}
+					/>
+				) : (
+					<div
+						className={`absolute inset-0 pointer-events-none select-none bg-cover bg-center`}
+						style={{
+							backgroundImage: `url(${background.value})`,
+							opacity: background.opacity,
+						}}
+					/>
+				)}
+				{/*Virtuoso*/}
 				<Virtuoso
-					className="h-full w-full"
+					className="h-full w-full relative z-10 bg-transparent"
 					data={messages}
 					firstItemIndex={firstItemIndex}
-					computeItemKey={(index, msg) => msg.id + index}
+					computeItemKey={(_, msg) => msg.id}
 					atTopStateChange={(atTop) => {
 						if (atTop) {
 							const { id, createdAt } = messages[0];
-							toast.warning(
-								`id:${id}, data:${createdAt}, isLoading:${isLoadingHistory}, hasMore:${hasMore}`
-							);
 							if (!isLoadingHistory && hasMore && messages.length > 0) {
 								loadChatHistory({ id, createdAt });
 							}
@@ -159,36 +193,20 @@ function ChatRoom() {
 					initialTopMostItemIndex={messages.length - 1}
 					followOutput={"smooth"}
 					alignToBottom={true}
-<<<<<<< HEAD
 					itemContent={(_, msg) => {
-=======
-					itemContent={(index, msg) => {
->>>>>>> eb36c0d9ec5cb4e775ead7d33378305df533b98f
-						const randomColor =
-							"#" +
-							Math.floor(Math.random() * 16777215)
-								.toString(16)
-								.padStart(6, "");
-						const msgHourMin = `${new Date(msg.createdAt!).getHours()}:${new Date(
-							msg.createdAt!
-						).getMinutes()}`;
-						return (
-							<div className="flex items-start">
-								<div className="flex flex-col w-full max-w-[320px] leading-1.5 p-4 bg-primary rounded-e-2xl rounded-es-2xl">
-									<div className="flex items-center space-x-1.5 rtl:space-x-reverse">
-										<span
-											className={`text-sm font-semibold text-heading`}
-											style={{ color: randomColor }}
-										>
-											{msg.username}
-										</span>
-										<span className="text-sm text-body">{msgHourMin}</span>
-									</div>
-									<p className="text-sm py-2.5 text-body">{msg.content}</p>
-								</div>
-							</div>
-						);
+						const isMe = thisUserSignature === msg.userSignature;
+						const isOnline =
+							(isMe || thisUsername !== msg.username) && msg.userSignature in onlineUsers;
+						const nameColor = isOnline ? getUserColor(msg.username) : "#9CA3AF";
+
+						return <MessageBox msg={msg} isMe={isMe} nameColor={nameColor} />;
 					}}
+				/>
+			</div>
+			<div className="w-full relative z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+				<MessageInput
+					onSendMessage={(content) => sendMessage(content)}
+					isConnected={isConnected}
 				/>
 			</div>
 		</div>

@@ -14,6 +14,7 @@ export function useChatSocket(socketUrl: string) {
 	const [isConnected, setIsConnected] = useState(false);
 	const [sessionExpired, setSessionExpired] = useState(false);
 	const [lobbyStatus, setLobbyStatus] = useState<RoomStatus[]>([]);
+	const [roomStatus, setRoomStatus] = useState<RoomStatus>();
 	const [messages, setMessages] = useState<MessageAttributes[]>([]);
 	const [typingUsers, setTypingUsers] = useState<string[]>([]);
 	const navigate = useNavigate();
@@ -98,7 +99,10 @@ export function useChatSocket(socketUrl: string) {
 	}, []);
 
 	const addMessageHistory = useCallback((oldMessages: MessageAttributes[]) => {
-		setMessages((prevMessages) => [...oldMessages, ...prevMessages]);
+		setMessages((prev) => {
+			const allMessages = [...oldMessages, ...prev];
+			return Array.from(new Map(allMessages.map((m) => [m.id, m])).values());
+		});
 	}, []);
 
 	useEffect(() => {
@@ -144,6 +148,9 @@ export function useChatSocket(socketUrl: string) {
 					switch (data.type) {
 						case "updateLobby":
 							setLobbyStatus(data.payload);
+							break;
+						case "updateRoom":
+							setRoomStatus(data.payload);
 							break;
 						case "joinRoom":
 							break;
@@ -198,11 +205,12 @@ export function useChatSocket(socketUrl: string) {
 				}
 			}
 		};
-	}, [socketUrl]);
+	}, [socketUrl, navigate]);
 
 	return {
 		isConnected,
 		lobbyStatus,
+		roomStatus,
 		messages,
 		typingUsers,
 		sessionExpired,
