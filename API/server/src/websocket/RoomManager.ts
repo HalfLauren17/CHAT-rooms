@@ -1,4 +1,4 @@
-import { CustomWebSocket, UpdatePayload } from "../@types/types";
+import { CustomWebSocket, UpdatePayload, userSignature, username } from "../@types/types";
 
 class RoomManager {
 	private rooms = new Map<string, Set<CustomWebSocket>>();
@@ -45,15 +45,23 @@ class RoomManager {
 		const roomClients: UpdatePayload = {
 			roomId,
 			currentUserCount: this.getRoomSize(roomId),
-			roomUsernames: this.getRoomUsernames(roomId),
+			roomUsers: this.getRoomUsers(roomId),
 		};
 		return roomClients;
 	}
 
-	private getRoomUsernames(roomId: string) {
+	private getRoomUsers(roomId: string){
 		const clients = this.rooms.get(roomId);
-		if(!clients) return [];
-		return Array.from(clients).map(client => client.username || "");
+
+		const roomUsers: Record<userSignature, username> = {};
+
+		if(clients){
+			clients.forEach((client) => {
+				if(client.userSignature && client.username)
+					roomUsers[client.userSignature] = client.username;
+			});
+		}
+		return roomUsers;
 	}
 
 	public isUsernameUnique(username: string, roomId: string): boolean {

@@ -38,6 +38,7 @@ export interface MessageAttributes {
 	id: string;
 	roomId: string;
 	username: string;
+	userSignature: string;
 	content?: string | null;
 	fileUrl?: string | null;
 	type: MessageType;
@@ -74,10 +75,12 @@ export interface TypingPayload {
 	isTyping: boolean;
 }
 
+export type userSignature = string;
+export type username = string;
 export interface UpdatePayload {
 	roomId: string;
 	currentUserCount: number;
-	roomUsernames?: string[];
+	roomUsers?: Record<userSignature, username>;
 }
 
 export type IncomingMessage =

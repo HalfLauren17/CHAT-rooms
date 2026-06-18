@@ -9,6 +9,7 @@ import {
 	Default,
 	AllowNull,
 	Min,
+	Max,
 	NotEmpty,
 	BeforeCreate,
 } from "sequelize-typescript";
@@ -58,6 +59,7 @@ class Room
 
 	@AllowNull(false)
 	@Min(2)
+	@Max(50)
 	@Default(5)
 	@Column(DataType.INTEGER)
 	declare capacity: number;

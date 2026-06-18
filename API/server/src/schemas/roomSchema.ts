@@ -13,7 +13,8 @@ export const roomCreationSchema = z.object({
 		.max(30, "O nome de usuario deve ter no máximo 30 caracteres"),
 	capacity: z
 		.int("A capacidade deve ser um número inteiro!")
-		.min(2, "A capacidade mínima da sala é 2!"),
+		.min(2, "A capacidade mínima da sala é 2!")
+		.max(50, "A capacidade máxima da sala é 50!"),
 	password: z.union([z.string(), z.null()], "A senha deve ser uma string!").optional(),
 	description: z
 		.union([z.string(), z.null()], "A descrição deve ser uma string!")

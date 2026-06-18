@@ -2,6 +2,7 @@ import sequelize from "./conn";
 import Room from "../models/Room";
 import Message from "../models/Message";
 import { logger } from "../config/logger";
+import crypto from "crypto";
 
 async function dbSeed() {
   try {
@@ -60,6 +61,7 @@ async function dbSeed() {
       await Message.create({
         roomId: salaGeral.id,
         username: userAleatorio!,
+        userSignature: crypto.randomBytes(10).toString("hex"),
         content: `Essa é a mensagem número ${
           i + 1
         } enviada por ${userAleatorio}.`,
@@ -70,6 +72,7 @@ async function dbSeed() {
     await Message.create({
       roomId: salaGeral.id,
       username: "Ana",
+      userSignature: crypto.randomBytes(10).toString("hex"),
       content: "olha essa imagem!",
       fileUrl: "https://placehold.co/600x400/png",
       type: "image",
@@ -79,6 +82,7 @@ async function dbSeed() {
     await Message.create({
       roomId: salaFutebol.id,
       username: "Flamidia",
+      userSignature: crypto.randomBytes(10).toString("hex"),
       content: "Arrasca!!!",
       type: "text",
     });
@@ -86,6 +90,7 @@ async function dbSeed() {
     await Message.create({
       roomId: salaFutebol.id,
       username: "Vascaino",
+      userSignature: crypto.randomBytes(10).toString("hex"),
       content: "Eu vou chorar",
       type: "text",
     });
@@ -94,6 +99,7 @@ async function dbSeed() {
     await Message.create({
       roomId: salaVip.id,
       username: "Nabucodonosor II",
+      userSignature: crypto.randomBytes(10).toString("hex"),
       content: "ܐܣܛܪܢܓܠܐ",
       type: "text",
     });
@@ -101,6 +107,7 @@ async function dbSeed() {
     await Message.create({
       roomId: salaVip.id,
       username: "Matusalém",
+      userSignature: crypto.randomBytes(10).toString("hex"),
       fileUrl: "https://placehold.co/67x67/png",
       type: "image",
     });

@@ -51,6 +51,10 @@ class Message
 	@Column(DataType.STRING(30))
 	declare username: string;
 
+	@AllowNull(false)
+	@Column(DataType.STRING(20))
+	declare userSignature: string;
+
 	@AllowNull(true)
 	@Column(DataType.TEXT)
 	declare content: string;
